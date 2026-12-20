@@ -2,8 +2,15 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-09-17
+Son güncelleme: 2026-12-20
 Güncel çalışma: Faz 60–64 mobil kullanım kolaylığı. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+
+## Görünüm ve sohbetler
+
+- **Görünüm** bölümünde örneğin üst çubuğuna, başlığına, balonuna veya arka planına dokunarak ilgili ayarları açın. Alt düğmelerle de aynı bölümlere ulaşabilirsiniz. **Öncesi** düğmesini basılı tutarak değişiklikleri bu oturumun başındaki görünümle karşılaştırabilirsiniz.
+- **Tema** altında sohbet ve düzenleyici için ayrı temalar seçebilirsiniz. Görünüm profilleri bu tarayıcıda tutulur. iOS tarzı renkleri ve ölçüleri değiştirir. **Balonlar** altında örnekte kullanılacak mesajı seçebilirsiniz.
+- **Tam önizleme** mesajları oynatmadan gösterir. **Düzenle** ile bir öğeye dokununca ilgili ayar açılır. Normal önizleme ve kayıt ekranında tek dokunuşla stil değişmez.
+- Her sohbet kendi normal ve interaktif senaryosunu tutar. Eski projelerin ortak senaryosu son seçili sohbetle açılır. Sohbet değişince geri alma geçmişi temizlenir. Kaydedilmemiş mesaj formları oturum boyunca kendi sohbetlerinde saklanır.
 
 ## Yeni çalışma akışı
 

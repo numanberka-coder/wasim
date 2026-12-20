@@ -12,8 +12,10 @@ import { storage, sceneManager, analyticsManager, initAutoSave, SCENE_CATEGORIES
 // UI Modules
 import { showToast, showSuccess, showError } from './ui/toast.js';
 import { initTabs } from './ui/tabs.js';
-import { initWorkspaceShell, navigateWorkspace } from './ui/workspace-shell.js';
+import { initWorkspaceShell, navigateWorkspace, initConversationDock } from './ui/workspace-shell.js';
 import { initRecordingView, toggleRecordingView, isRecordingViewActive } from './ui/recording-view.js';
+import { previewAppearance } from './ui/appearance-preview.js';
+import { initStudio, toggleEditorTheme } from './ui/appearance-studio.js';
 import { initTaskSettings } from './ui/task-settings.js';
 import { initProjectFeedback, migrateAdvancedPreferences } from './ui/project-feedback.js';
 import { initAccordions } from './ui/accordion.js';
@@ -27,8 +29,8 @@ import { surfaceManager } from './ui/surface-manager.js';
 import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/history.js';
 
 // Phone Modules
-import { syncHeader, applyTheme, setTheme, setHeaderColor, setHeaderTextColor, setHeaderIconColor, applyHeaderTextColor, applyHeaderIconColor, applyBubbleColors, setBubbleOutColor, setBubbleInColor, resetBubbleColors, setGroupPhotoData, clearGroupPhoto } from './phone/header.js';
-import { initStatusBar, setStatusTime, setOperatorName, setBatteryPercent, setBatteryHealth, setBatteryVisible, setStatusBarHeight, setStatusBarFontSize, setStatusBarIconScale, setStatusBarColor } from './phone/statusbar.js';
+import { syncHeader, applyTheme, setTheme, setHeaderColor, setHeaderTextColor, setHeaderIconColor, setBubbleOutColor, setBubbleInColor, resetBubbleColors, setGroupPhotoData, clearGroupPhoto } from './phone/header.js';
+import { updateStatusBar, applyBatterySettings, applyStatusBarColor, applyStatusBarLayout, initStatusBar, setStatusTime, setOperatorName, setBatteryPercent, setBatteryHealth, setBatteryVisible, setStatusBarHeight, setStatusBarFontSize, setStatusBarIconScale, setStatusBarColor } from './phone/statusbar.js';
 import { initPhoneShell, showPhoneChatDetail, stopPhoneMotion } from './phone/app-shell.js';
 import { initMessageEditor } from './phone/message-editor.js';
 import { applyWallpaper, setWallpaperPreset, setWallpaperColor, setWallpaperImage, clearWallpaper } from './phone/wallpaper.js';
@@ -167,8 +169,13 @@ function init() {
   document.addEventListener('workspace:record', togglePhoneOnlyMode);
   initConversationPlayback();
   initTaskSettings({
-    onPreview: () => { returnToPreview(); document.querySelector('.phone')?.scrollIntoView({ block: 'nearest' }); },
+    onPreview: previewAppearance,
     onNavigate: (panel) => navigateWorkspace(panel === 'script' ? 'scriptEditor' : panel),
+  });
+  initConversationDock();
+  initStudio(renderAppearance);
+  state.subscribe(path => {
+    if (path === 'settings.showMembers' || (path === 'player.script' && state.get('settings.showMembers'))) syncHeader();
   });
   initProjectFeedback();
 
@@ -212,38 +219,7 @@ function populateFormFields() {
     setInputValue('dayLabel', group.dayLabel);
     setInputValue('groupPhotoUrl', group.photoUrl);
 
-    // Status bar
-    setInputValue('statusTimeInput', settings.statusTimeOverride || nowTime());
-
-    // Battery
-    setChecked('batteryVisible', settings.batteryVisible);
-    setInputValue('batteryPercentInput', settings.batteryPercent);
-    setInputValue('batteryHealthInput', settings.batteryHealth);
-
-    // Wallpaper
-    setInputValue('wallpaperPreset', settings.wallpaperPreset);
-    setInputValue('wallpaperColor', settings.wallpaperColor);
-
-    // Theme
-    updateThemeButtons(settings.theme || 'dark');
-
-    // Header color
-    setInputValue('headerColorInput', settings.headerColor || THEME_DEFAULTS.dark.headerColor);
-
-    // Header text & icon colors
-    const currentTheme = settings.theme || 'dark';
-    const currentThemeColors = THEME_DEFAULTS[currentTheme] || THEME_DEFAULTS.dark;
-    setInputValue('headerTextColorInput', settings.headerTextColor || currentThemeColors.headerTextColor);
-    setInputValue('headerIconColorInput', settings.headerIconColor || currentThemeColors.headerIconColor);
-
-    // Bubble colors
-    const theme = settings.theme || 'dark';
-    const themeColors = THEME_DEFAULTS[theme] || THEME_DEFAULTS.dark;
-    const defaultOutColor = themeColors.bubbleOutColor;
-    const defaultInColor = themeColors.bubbleInColor;
-    setInputValue('bubbleOutColorInput', settings.bubbleOutColor || defaultOutColor);
-    setInputValue('bubbleInColorInput', settings.bubbleInColor || defaultInColor);
-
+    populateAppearance(settings);
     // Tick status
     const tickVal = settings.tickStatus || 'read';
     document.querySelectorAll('.tick-btn').forEach(b => {
@@ -253,29 +229,6 @@ function populateFormFields() {
     });
     const activeTickBtn = document.querySelector(`.tick-btn[data-tick="${tickVal}"]`);
     if (activeTickBtn) activeTickBtn.classList.add('active');
-
-    // Typography
-    setInputValue('fontSizeControl', settings.chatFontSize);
-    setTextContent('fontSizeValue', `${settings.chatFontSize}px`);
-    setInputValue('lineHeightControl', settings.chatLineHeight);
-    const lineHeight = Number(settings.chatLineHeight) || 1.4;
-    setTextContent('lineHeightValue', `${lineHeight.toFixed(2).replace(/\.00$/, '')}x`);
-    setInputValue('bubbleSizeControl', settings.bubbleSize);
-    setTextContent('bubbleSizeValue', `${settings.bubbleSize}%`);
-    setInputValue('bubblePaddingYControl', settings.bubblePaddingY);
-    setTextContent('bubblePaddingYValue', `${settings.bubblePaddingY}px`);
-
-    // Status bar layout
-    const sbHeight = settings.statusBarHeight ?? 28;
-    const sbFont = settings.statusBarFontSize ?? 11;
-    const sbIcon = settings.statusBarIconScale ?? 1;
-    setInputValue('statusBarHeightControl', sbHeight);
-    setTextContent('statusBarHeightValue', `${sbHeight}px`);
-    setInputValue('statusBarFontSizeControl', sbFont);
-    setTextContent('statusBarFontSizeValue', `${sbFont}px`);
-    setInputValue('statusBarIconScaleControl', sbIcon);
-    setTextContent('statusBarIconScaleValue', `${Number(sbIcon).toFixed(2).replace(/\.?0+$/, '')}x`);
-    setInputValue('statusBarColorInput', settings.statusBarColor || settings.headerColor || THEME_DEFAULTS.dark.headerColor);
 
     // Message times
     setChecked('autoMessageTimesToggle', messageTimes.auto);
@@ -349,50 +302,88 @@ function handleTargetConversationChange(e) {
   rebuildChat();
 }
 
-/**
- * Bubble color picker varsayılanlarını temaya göre güncelle
- * Özel renk seçilmişse korunur, seçilmemişse tema varsayılanı gösterilir
- */
-function updateBubbleColorInputDefaults(theme) {
+function populateAppearance(settings) {
+  // Status bar
+  setInputValue('statusTimeInput', settings.statusTimeOverride || '');
+
+  setInputValue('operatorNameInput', settings.operatorName || 'Turkcell');
+
+  // Battery
+  setChecked('batteryVisible', settings.batteryVisible);
+  setInputValue('batteryPercentInput', settings.batteryPercent);
+  setInputValue('batteryHealthInput', settings.batteryHealth);
+
+  // Wallpaper
+  setInputValue('wallpaperPreset', settings.wallpaperPreset);
+  setInputValue('wallpaperColor', settings.wallpaperColor);
+
+  // Theme
+  updateThemeButtons(settings.theme || 'dark');
+
+  // Header color
+  setInputValue('headerColorInput', settings.headerColor || THEME_DEFAULTS.dark.headerColor);
+
+  // Header text & icon colors
+  const currentTheme = settings.theme || 'dark';
+  const currentThemeColors = THEME_DEFAULTS[currentTheme] || THEME_DEFAULTS.dark;
+  setInputValue('headerTextColorInput', settings.headerTextColor || currentThemeColors.headerTextColor);
+  setInputValue('headerIconColorInput', settings.headerIconColor || currentThemeColors.headerIconColor);
+
+  // Bubble colors
+  const theme = settings.theme || 'dark';
   const themeColors = THEME_DEFAULTS[theme] || THEME_DEFAULTS.dark;
-  const defaultOut = themeColors.bubbleOutColor;
-  const defaultIn = themeColors.bubbleInColor;
+  const defaultOutColor = themeColors.bubbleOutColor;
+  const defaultInColor = themeColors.bubbleInColor;
+  setInputValue('bubbleOutColorInput', settings.bubbleOutColor || defaultOutColor);
+  setInputValue('bubbleInColorInput', settings.bubbleInColor || defaultInColor);
+
+  // Typography
+  setInputValue('fontSizeControl', settings.chatFontSize);
+  setTextContent('fontSizeValue', `${settings.chatFontSize}px`);
+  setInputValue('lineHeightControl', settings.chatLineHeight);
+  const lineHeight = Number(settings.chatLineHeight) || 1.4;
+  setTextContent('lineHeightValue', `${lineHeight.toFixed(2).replace(/\.00$/, '')}x`);
+  setInputValue('bubbleSizeControl', settings.bubbleSize);
+  setTextContent('bubbleSizeValue', `${settings.bubbleSize}%`);
+  setInputValue('bubblePaddingYControl', settings.bubblePaddingY);
+  setTextContent('bubblePaddingYValue', `${settings.bubblePaddingY}px`);
+
+  // Status bar layout
+  const sbHeight = settings.statusBarHeight ?? 28;
+  const sbFont = settings.statusBarFontSize ?? 11;
+  const sbIcon = settings.statusBarIconScale ?? 1;
+  setInputValue('statusBarHeightControl', sbHeight);
+  setTextContent('statusBarHeightValue', `${sbHeight}px`);
+  setInputValue('statusBarFontSizeControl', sbFont);
+  setTextContent('statusBarFontSizeValue', `${sbFont}px`);
+  setInputValue('statusBarIconScaleControl', sbIcon);
+  setTextContent('statusBarIconScaleValue', `${Number(sbIcon).toFixed(2).replace(/\.?0+$/, '')}x`);
+  setInputValue('statusBarColorInput', settings.statusBarColor || settings.headerColor || THEME_DEFAULTS.dark.headerColor);
+
+}
+
+// Profil ve geri alma işlemleri konuşma taslaklarını veya oynatmayı etkilemez.
+function renderAppearance() {
   const settings = state.get('settings');
-  // Özel renk yoksa input'ları güncelle
-  if (!settings.bubbleOutColor) {
-    setInputValue('bubbleOutColorInput', defaultOut);
-  }
-  if (!settings.bubbleInColor) {
-    setInputValue('bubbleInColorInput', defaultIn);
-  }
-  // Özel renk varsa tema değişse bile korumaya devam — applyBubbleColors zaten çalışıyor
-  applyBubbleColors(settings.bubbleOutColor, settings.bubbleInColor);
+  applyTheme(settings.theme);
+  populateAppearance(settings);
+  syncHeader();
+  applyWallpaper();
+  applyAllTypography();
+  updateStatusBar();
+  applyBatterySettings();
+  applyStatusBarLayout();
+  applyStatusBarColor(settings.statusBarColor);
+  document.querySelector('.phone .status-operator').textContent = settings.operatorName || 'Turkcell';
 }
 
-/**
- * Tema renklerini varsayılana sıfırla (header + bubble)
- */
-function resetThemeColors(theme) {
-  const themeColors = THEME_DEFAULTS[theme] || THEME_DEFAULTS.dark;
-  setHeaderColor(themeColors.headerColor);
-  setInputValue('headerColorInput', themeColors.headerColor);
-  // Reset header text & icon colors
-  setHeaderTextColor(null);
-  setHeaderIconColor(null);
-  setInputValue('headerTextColorInput', themeColors.headerTextColor);
-  setInputValue('headerIconColorInput', themeColors.headerIconColor);
-  updateBubbleColorInputDefaults(theme);
+function selectChatTheme(theme) {
+  setTheme(theme);
+  renderAppearance();
 }
 
-/**
- * Toggle theme between dark and light
- */
 function toggleTheme() {
-  const current = state.get('settings.theme') || 'dark';
-  const next = current === 'dark' ? 'light' : 'dark';
-  setTheme(next);
-  updateThemeButtons(next);
-  resetThemeColors(next);
+  selectChatTheme(state.get('settings.theme') === 'dark' ? 'light' : 'dark');
 }
 
 /**
@@ -451,7 +442,7 @@ const CLICK_MAP = [
   ['phoneOnlyBtn',      togglePhoneOnlyMode],
   ['phoneOnlyExitBtn',  togglePhoneOnlyMode],
   // Theme toggle (quick)
-  ['actionThemeToggleBtn', toggleTheme],
+  ['actionThemeToggleBtn', toggleEditorTheme],
   ['potThemeToggleBtn',    toggleTheme],
   // Screenshot
   ['screenshotBtn',     takeScreenshot],
@@ -565,17 +556,8 @@ function bindEventHandlers() {
   });
 
   // === THEME TOGGLE ===
-  bindClick('themeDarkBtn', () => {
-    setTheme('dark');
-    updateThemeButtons('dark');
-    resetThemeColors('dark');
-  });
-
-  bindClick('themeLightBtn', () => {
-    setTheme('light');
-    updateThemeButtons('light');
-    resetThemeColors('light');
-  });
+  bindClick('themeDarkBtn', () => selectChatTheme('dark'));
+  bindClick('themeLightBtn', () => selectChatTheme('light'));
 
   // === RESET BUTTONS ===
   bindClick('resetHeaderColorBtn', () => {
@@ -850,7 +832,7 @@ function updateMessageTimeModeUI() {
 
 function setInputValue(id, value) {
   const el = $(id);
-  if (el) el.value = value ?? '';
+  if (el) el.value = el.type === 'color' && value === THEME_DEFAULTS.light.headerIconColor ? '#ffffff' : value ?? '';
 }
 
 function populateSceneCategoryOptions() {
@@ -1112,14 +1094,10 @@ async function takeScreenshot() {
 
 /** Sahne yüklendikten sonra tüm UI'ı senkronize et */
 function applyFullState() {
-  const importedTheme = state.get('settings.theme') || 'dark';
-  applyTheme(importedTheme);
   populateFormFields();
   renderPeopleList();
-  syncHeader();
+  renderAppearance();
   rebuildChat();
-  applyWallpaper();
-  applyAllTypography();
 }
 
 function renderSceneUx() {
@@ -1362,7 +1340,6 @@ function initConversationPlayback() {
     if (manual) interactiveTools.append(manual);
   }
   document.querySelector('#script .script-tabs')?.setAttribute('hidden', '');
-  if ($('mobileScriptFlow') && $('normalPlayerControls')) $('mobileScriptFlow').after($('normalPlayerControls'));
   const previewControls = document.createElement('div');
   previewControls.className = 'workspace-preview-controls';
   previewControls.setAttribute('role', 'group');
@@ -1378,13 +1355,14 @@ function initConversationPlayback() {
     const button = $('pauseBtn');
     if (!button) return;
     button.textContent = player.paused ? 'Devam Et' : 'Duraklat';
-    button.disabled = !player.queue?.length || (player.paused && player.cursor >= player.queue.length);
-    previewControls.hidden = !player.queue?.length || player.cursor >= player.queue.length;
+    const otherChat = player.queueTarget !== state.get('conversations.activeId');
+    button.disabled = otherChat || !player.queue?.length || (player.paused && player.cursor >= player.queue.length);
+    previewControls.hidden = otherChat || !player.queue?.length || player.cursor >= player.queue.length;
     previewPause.textContent = button.textContent;
     previewPause.disabled = button.disabled;
     previewStatus.textContent = player.paused ? 'Duraklatıldı' : 'Oynatılıyor';
   };
-  state.subscribe((path) => { if (!path || path === 'player.playback') refresh(); });
+  state.subscribe((path) => { if (!path || ['player.playback', 'conversations', 'conversations.activeId'].includes(path)) refresh(); });
   refresh();
 }
 

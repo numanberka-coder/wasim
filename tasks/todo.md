@@ -1,4 +1,18 @@
+## Görsel düzenleyici ve sohbet akışı
+
+- [x] Görünümde dokunarak seçim, gerçek senaryo örneği, sabit önizleme, tam sohbet ve geri alma.
+- [x] Düzenleyicinin temasını ayır, profil, karşılaştırma, renk ve duvar kâğıdı araçlarını ekle.
+- [x] Hız ve duvar kâğıdı seçimlerini düzelt, konuşma eylemlerini erişilebilir tut, sohbetlere ayrı senaryo bağla.
+- [x] Eski kayıtlar, mobil/masaüstü tarayıcı, testler, kapsam, PWA ve taşınabilir sürümü doğrula.
+- [ ] Dal ve PR testleri sonrası Pages yayını ve canlı kontrol.
+
 # Mobil Üretim UX Dönüşümü — Aktif Plan
+
+### Yerel doğrulama
+
+33 dosyada 480 test geçti. Satır kapsamı %78,93. PWA ve portable derlemeleri başarılı.
+Chromium ile 320×600, 360×640, 390×844 ve 1280×900 boyutlarında tema, duvar kâğıdı, geri alma, pil, görünüm profilleri ve tam önizlemeden balon seçimi denendi. Fiziksel cihaz testi yapılmadı.
+Yayın sonucu ve CI kayıtları ilgili PR ve GitHub Actions üzerinden takip edilir.
 
 ## 1 Ekim — Mesaj düzenleme penceresinde klavye
 

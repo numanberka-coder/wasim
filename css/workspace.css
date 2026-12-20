@@ -80,3 +80,38 @@ body.theme-light .workspace-preview-controls span { color: #51646e; }
 .project-save-status[data-save-state="error"], .project-save-error { color: #f07784; }
 .workspace-empty-hint { position: absolute; bottom: calc(var(--workspace-bottom) + 16px); z-index: 1; max-width: 90%; }
 .workspace-app .action-bar-actions [data-action-group="output"], .workspace-app .action-bar-actions [data-action-group="data"] { display: none; }
+
+/* İlk tam ekran kullanımından önce, kayıt durumunun yanındaki çıkış ipucu. */
+.workspace-topbar:has(#projectSaveStatus):has(.workspace-record-tip) {
+  display: grid;
+  grid-template-columns: max-content auto;
+  width: 100%;
+  justify-content: start;
+  align-content: center;
+  align-items: center;
+  gap: 2px 0;
+}
+.workspace-topbar:has(.workspace-record-tip) nav { grid-column: 1 / -1; }
+.workspace-topbar:has(.workspace-record-tip) .project-save-status { grid-area: 2 / 1; }
+.workspace-record-tip {
+  grid-area: 2 / 2;
+  justify-self: end;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 0 8px 6px;
+  color: #acc4cf;
+}
+body.theme-light .workspace-record-tip { color: #415d69; }
+.workspace-topbar:has([data-save-state="error"]) .workspace-record-tip { display: none; }
+.workspace-topbar:has(.workspace-record-tip) [data-save-state="error"] { grid-column: 1 / -1; }
+@media (max-width: 355px) {
+  .workspace-topbar nav { gap: 2px; }
+  .workspace-topbar button { padding-inline: 6px; gap: 4px; }
+  .workspace-topbar .project-save-status, .workspace-record-tip { margin-inline: 3px; }
+  .workspace-workbar > button { min-width: 0; padding-inline: 3px; gap: 4px; font-size: 13px; }
+  .workspace-preview-controls button { padding-inline: 6px; }
+}
+@media (min-width: 981px) {
+  /* Telefon önizlemesi pencereden uzunsa, sayfa kayarken editör yerinde kalır. */
+  .workspace-app .panel-left { position: sticky; top: var(--workspace-top); }
+}

@@ -44,7 +44,7 @@ export function applyWallpaper() {
       const dataUrl = settings.wallpaperImageDataUrl;
       preloadImage(dataUrl).then(() => {
         // Verify preset hasn't changed while loading
-        if (state.get('settings.wallpaperPreset') !== 'custom-image') return;
+        if (state.get('settings.wallpaperPreset') !== 'custom-image' || state.get('settings.wallpaperImageDataUrl') !== dataUrl) return;
         const bg = `linear-gradient(180deg, rgba(7,12,16,.48), rgba(7,12,16,.34)), url(${dataUrl})`;
         phoneEl.style.setProperty('--chat-wallpaper', bg);
         phoneEl.style.setProperty('--chat-wallpaper-size', 'auto, cover');
@@ -118,8 +118,8 @@ export function clearWallpaper() {
   const themeColors = THEME_DEFAULTS[theme] || THEME_DEFAULTS.dark;
   const defaultPreset = themeColors.wallpaperPreset;
   const defaultColor = themeColors.wallpaperColor;
-  state.set('settings.wallpaperPreset', defaultPreset);
-  state.set('settings.wallpaperColor', defaultColor);
+  state.set('settings.wallpaperPreset', defaultPreset, true);
+  state.set('settings.wallpaperColor', defaultColor, true);
   state.set('settings.wallpaperImageDataUrl', null);
   applyWallpaper();
 }

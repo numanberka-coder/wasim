@@ -11,7 +11,11 @@ import { EventType, parseLine } from './script-parser.js';
 import { addMessage, clearChat } from '../phone/messages.js';
 import { renderPeopleList, refreshManualSenderOptions } from './people.js';
 import { syncHeader } from '../phone/header.js';
-import { getBaseDelay, handleEvent } from './player.js';
+import { clearPlaybackQueue, getBaseDelay, handleEvent, pause } from './player.js';
+import { SyntaxHighlight } from '../ui/highlight.js';
+
+let blockTimer = null;
+let unsubscribeEditor = null;
 
 /**
  * Interactive mode state
@@ -402,6 +406,8 @@ function enableInteractiveMode(sourceText) {
     return false;
   }
 
+  clearPlaybackQueue();
+  clearTimeout(blockTimer);
   interactive.blocks = blocks;
   interactive.defaultBlock = defaultBlock;
   interactive.enabled = true;
@@ -445,7 +451,10 @@ function enableInteractiveMode(sourceText) {
 /**
  * Disable interactive mode
  */
-function disableInteractiveMode() {
+function disableInteractiveMode({ silent = false } = {}) {
+  clearTimeout(blockTimer);
+  blockTimer = null;
+  pause();
   interactive.enabled = false;
   interactive.blocks = [];
   interactive.defaultBlock = null;
@@ -453,7 +462,7 @@ function disableInteractiveMode() {
   interactive.lastMatch = null;
 
   updateInteractiveModeUI(false);
-  showSuccess('İnteraktif mod kapatıldı.');
+  if (!silent) showSuccess('İnteraktif mod kapatıldı.');
   Logger.info('🎮 Interactive mode disabled');
 }
 
@@ -577,12 +586,12 @@ function playBlockEvents(block) {
 
     handleEvent(event, () => {
       const delay = getBaseDelay();
-      setTimeout(playNext, delay);
+      blockTimer = setTimeout(playNext, delay);
     });
   };
 
   // Start after a brief pause (feels more natural)
-  setTimeout(playNext, 400);
+  blockTimer = setTimeout(playNext, 400);
 }
 
 /**
@@ -605,6 +614,26 @@ function getInteractiveSummary() {
  * Initialize interactive engine
  */
 function initInteractive() {
+  unsubscribeEditor?.();
+  const editor = $('interactiveScriptBox');
+  let target = state.get('conversations.activeId');
+  if (editor) {
+    editor.value = state.get('player.interactiveScript');
+    editor.addEventListener('input', () => state.set('player.interactiveScript', editor.value));
+  }
+  unsubscribeEditor = state.subscribe((path, detail) => {
+    if (path && path !== 'conversations' && path !== 'conversations.activeId') return;
+    const activeId = state.get('conversations.activeId');
+    if (path && target === activeId && detail?.removedId !== target) return;
+    target = activeId;
+    // Eski sohbetin bekleyen cevabı yeni sohbeti veya açılan projeyi değiştirmesin.
+    if (interactive.enabled) disableInteractiveMode({ silent: true });
+    if (editor) {
+      editor.value = state.get('player.interactiveScript');
+      SyntaxHighlight.refresh();
+    }
+  });
+
   ['interactiveContainsMatch', 'interactiveScoreFallback', 'interactiveDebugToggle'].forEach((id) => {
     const control = $(id);
     if (control) control.addEventListener('change', readMatchOptionsFromUI);

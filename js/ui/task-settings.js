@@ -1,5 +1,6 @@
+import { createAppearanceSample, refreshSample } from './appearance-sample.js';
 import { state } from '../state.js';
-import { DEFAULT_STATE, THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
+import { DEFAULT_STATE } from '../config.js';
 import { ADVANCED_SECTIONS } from './menu-model.js';
 import { resetTypography } from '../phone/typography.js';
 
@@ -106,46 +107,6 @@ function createPlayback(conversation) {
   }));
 }
 
-function createAppearanceSample(appearance, onPreview) {
-  if (!appearance) return;
-  const sample = document.createElement('section');
-  sample.id = 'taskAppearanceSample';
-  sample.className = 'task-appearance-sample';
-  sample.setAttribute('aria-label', 'Görünümün canlı örneği');
-  sample.innerHTML = '<div class="task-sample-toolbar"><span>Canlı örnek</span><button type="button" class="secondary" id="taskFullPreview">Tam önizleme</button></div><div class="task-sample-phone"><div class="task-sample-header">Örnek konuşma <span class="task-sample-clock"></span></div><div class="task-sample-chat"><p class="task-sample-in">Merhaba! Nasıl görünüyor?</p><p class="task-sample-out">Tam istediğim gibi.</p></div></div>';
-  appearance.prepend(sample);
-  byId('taskFullPreview').addEventListener('click', () => onPreview?.());
-}
-
-function refreshSample() {
-  const sample = byId('taskAppearanceSample');
-  if (!sample) return;
-  const settings = state.get('settings');
-  const defaults = THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark;
-  const style = sample.style;
-  style.setProperty('--sample-text', settings.theme === 'light' ? '#111b21' : '#e9edef');
-  style.setProperty('--sample-header', settings.headerColor || defaults.headerColor);
-  style.setProperty('--sample-header-text', settings.headerTextColor || defaults.headerTextColor);
-  style.setProperty('--sample-in', settings.bubbleInColor || defaults.bubbleInColor);
-  style.setProperty('--sample-out', settings.bubbleOutColor || defaults.bubbleOutColor);
-  style.setProperty('--sample-font', `${settings.chatFontSize}px`);
-  style.setProperty('--sample-line-height', settings.chatLineHeight);
-  style.setProperty('--sample-width', `${settings.bubbleSize}%`);
-  style.setProperty('--sample-padding', `${Math.max(4, settings.bubblePaddingY - 4)}px`);
-  style.setProperty('--sample-padding-bottom', `${Math.max(6, settings.bubblePaddingY - 2)}px`);
-  const preset = settings.wallpaperPreset;
-  const wallpaper = WALLPAPER_PRESETS[preset] || WALLPAPER_PRESETS.default;
-  style.setProperty('--sample-wallpaper', preset === 'custom-color' ? settings.wallpaperColor : wallpaper.background);
-  const chat = sample.querySelector('.task-sample-chat');
-  chat.style.backgroundSize = wallpaper.size || 'auto';
-  chat.style.backgroundBlendMode = wallpaper.blend || 'normal';
-  if (preset === 'custom-image' && settings.wallpaperImageDataUrl) {
-    chat.style.backgroundImage = `url(${JSON.stringify(settings.wallpaperImageDataUrl)})`;
-    chat.style.backgroundSize = 'cover';
-  } else chat.style.removeProperty('background-image');
-  sample.querySelector('.task-sample-clock').textContent = settings.statusTimeOverride || '12:00';
-}
-
 /** Move the existing controls, never clone them: bound handlers and unfinished forms survive. */
 export function initTaskSettings({ onPreview, onNavigate } = {}) {
   const appearance = byId('settings');
@@ -240,7 +201,8 @@ export function initTaskSettings({ onPreview, onNavigate } = {}) {
     if (!section.querySelector('details, input, select, textarea, button')) section.remove();
   });
 
-  const refresh = () => {
+  const refresh = path => {
+    if (path && !/^(settings|messageTimes|group|conversations|selfName|player\.(speed|jitter|script))($|\.)/.test(path)) return;
     const settings = state.get('settings');
     summaryValue('settingsTypographyAccordion', `${settings.chatFontSize} px`);
     summaryValue('settingsThemeAccordion', settings.theme === 'light' ? 'Açık' : 'Koyu');
@@ -264,15 +226,11 @@ export function initTaskSettings({ onPreview, onNavigate } = {}) {
     }
     if (field('wallpaperColor')) field('wallpaperColor').hidden = settings.wallpaperPreset !== 'custom-color';
     if (field('wallpaperImageFile')) field('wallpaperImageFile').hidden = settings.wallpaperPreset !== 'custom-image';
-    refreshSample();
+    if (!appearance.classList.contains('studio') || appearance.classList.contains('active')) refreshSample();
   };
-  document.addEventListener('input', refresh);
-  document.addEventListener('change', refresh);
+  // Seçim alanları input → change sırasıyla çalışır. Değerleri yalnızca
+  // model değiştikten sonra geri yaz, yeni seçimi eski değerle ezme.
   const unsubscribe = state.subscribe(refresh);
   refresh();
-  return () => {
-    unsubscribe();
-    document.removeEventListener('input', refresh);
-    document.removeEventListener('change', refresh);
-  };
+  return unsubscribe;
 }

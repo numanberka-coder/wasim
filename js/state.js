@@ -89,6 +89,8 @@ function createDefaultConversation(group = {}, messages = [], messageSeq = 0) {
 
   return {
     id: DEFAULT_CONVERSATION_ID,
+    script: '',
+    interactiveScript: '',
     title: cleanText(group.title, DEFAULT_STATE.groupTitle),
     subtitle: cleanText(group.subtitle, DEFAULT_STATE.groupSubtitle),
     photoUrl: cleanText(group.photoUrl, ''),
@@ -108,6 +110,8 @@ function normalizeConversation(item, fallback) {
 
   return {
     id: cleanText(item?.id, base.id || DEFAULT_CONVERSATION_ID),
+    script: typeof item?.script === 'string' ? item.script : '',
+    interactiveScript: typeof item?.interactiveScript === 'string' ? item.interactiveScript : '',
     title: hasOwn('title') ? String(item.title ?? '').trim() : cleanText(base.title, DEFAULT_STATE.groupTitle),
     subtitle: hasOwn('subtitle') ? String(item.subtitle ?? '').trim() : cleanText(base.subtitle, DEFAULT_STATE.groupSubtitle),
     photoUrl: hasOwn('photoUrl') ? String(item.photoUrl ?? '').trim() : cleanText(base.photoUrl, ''),
@@ -261,6 +265,8 @@ export class StateManager {
 
       // Phone settings
       settings: {
+        showMembers: false,
+        operatorName: 'Turkcell',
         theme: DEFAULT_STATE.theme,
         statusTimeOverride: DEFAULT_STATE.statusTimeOverride,
         wallpaperPreset: DEFAULT_STATE.wallpaperPreset,
@@ -303,6 +309,7 @@ export class StateManager {
       // Player
       player: {
         queue: [],
+        queueTarget: null,
         cursor: 0,
         paused: false,
         playTimer: null,
@@ -310,6 +317,7 @@ export class StateManager {
         speed: DEFAULT_STATE.speed,
         jitter: DEFAULT_STATE.jitter,
         script: '',
+        interactiveScript: '',
       },
 
       // Self (which person represents the user)
@@ -346,9 +354,9 @@ export class StateManager {
   /**
    * Notify all subscribers
    */
-  notify(path = null) {
+  notify(path = null, ...details) {
     for (const callback of this.listeners) {
-      callback(path);
+      callback(path, ...details);
     }
   }
 
@@ -371,6 +379,12 @@ export class StateManager {
       return obj[key];
     }, this.data);
     target[last] = value;
+    if (path === 'player.script' || path === 'player.interactiveScript') {
+      // Her tuşta bütün mesajları yeniden normalleştirmeden aktif metni eşle.
+      const { items, activeId } = this.data.conversations;
+      const active = items.find(item => item.id === activeId);
+      if (active) active[last] = value;
+    }
     if (shouldSyncConversationFromPath(path)) {
       this.syncActiveConversationFromLegacy();
     }
@@ -404,6 +418,8 @@ export class StateManager {
     const fallbackSeq = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), -1) + 1;
     const updated = {
       ...active,
+      script: this.data.player.script,
+      interactiveScript: this.data.player.interactiveScript,
       title: String(this.data.group.title ?? '').trim(),
       subtitle: String(this.data.group.subtitle ?? '').trim(),
       photoUrl: String(this.data.group.photoUrl ?? '').trim(),
@@ -427,6 +443,8 @@ export class StateManager {
     };
     this.data.messages = deepClone(active.messages);
     this.data.messageSeq = active.messageSeq;
+    this.data.player.script = active.script;
+    this.data.player.interactiveScript = active.interactiveScript;
     return active;
   }
 
@@ -456,6 +474,9 @@ export class StateManager {
       : [];
     const conversation = normalizeConversation({
       id: createUniqueConversationId(input.id || title, existingIds, `conversation-${conversations.items.length + 1}`),
+      script: input.script ?? (firstMessage
+        ? firstMessage.split(/\r?\n|\r/).filter(line => line.trim()).map(line => `${this.data.selfName || 'Me'}: ${line}`).join('\n')
+        : ''),
       title,
       subtitle: cleanText(input.subtitle, 'Sohbet detayını aç'),
       photoUrl: cleanText(input.photoUrl || input.avatarUrl, ''),
@@ -478,6 +499,7 @@ export class StateManager {
     if (index < 0) return false;
 
     const wasActive = conversations.activeId === id;
+    if (this.data.player.queueTarget === id) this.data.player.queueTarget = null;
     conversations.items.splice(index, 1);
 
     if (!conversations.items.length) {
@@ -492,7 +514,7 @@ export class StateManager {
       this.applyConversationToLegacy(next);
     }
 
-    if (!silent) this.notify('conversations');
+    if (!silent) this.notify('conversations', { removedId: id });
     return true;
   }
 
@@ -619,9 +641,15 @@ export class StateManager {
         this.data.messages,
         this.data.messageSeq
       );
+      this.data.conversations.items[0].script = this.data.player.script;
+      this.data.conversations.items[0].interactiveScript = this.data.player.interactiveScript;
     }
     this.data.phoneShellContent = normalizePhoneShellContent(this.data.phoneShellContent);
 
+    // Aktif senaryo eski sürümler için player.script içinde kalır. Özellikle
+    // gömülü görselleri ikinci kez kaydedip cihazın kotasını doldurmayalım.
+    const conversations = deepClone(this.data.conversations);
+    delete conversations.items.find(item => item.id === conversations.activeId).script;
     return {
       people: this.data.people,
       selfName: this.data.selfName,
@@ -630,7 +658,7 @@ export class StateManager {
       messageTimes: this.data.messageTimes,
       messages: this.data.messages,
       messageSeq: this.data.messageSeq,
-      conversations: deepClone(this.data.conversations),
+      conversations,
       phoneShellContent: deepClone(this.data.phoneShellContent),
       player: {
         speed: this.data.player.speed,
@@ -652,7 +680,7 @@ export class StateManager {
     }
 
     if (data.settings) {
-      Object.assign(this.data.settings, data.settings);
+      Object.assign(this.data.settings, { showMembers: false, operatorName: 'Turkcell' }, data.settings);
     }
 
     if (data.messageTimes) {
@@ -673,7 +701,6 @@ export class StateManager {
     if (data.player) {
       this.data.player.speed = data.player.speed || DEFAULT_STATE.speed;
       this.data.player.jitter = data.player.jitter || DEFAULT_STATE.jitter;
-      this.data.player.script = data.player.script || '';
     }
 
     this.data.conversations = normalizeConversations(
@@ -682,7 +709,11 @@ export class StateManager {
       this.data.messages,
       this.data.messageSeq
     );
-    this.applyConversationToLegacy(this.getActiveConversation());
+    // Önceki sürümlerin ortak metnini sadece dosya açıldığında seçili
+    // sohbete aktar. Diğer sohbetlerde eski metin kendiliğinden oynatılmasın.
+    const active = this.getActiveConversation();
+    if (typeof data.player?.script === 'string') active.script = data.player.script;
+    this.applyConversationToLegacy(active);
     this.data.phoneShellContent = normalizePhoneShellContent(data.phoneShellContent);
 
     this.notify();
@@ -707,6 +738,8 @@ export class StateManager {
     };
 
     this.data.settings = {
+      showMembers: false,
+      operatorName: 'Turkcell',
       theme: 'dark',
       statusTimeOverride: '',
       wallpaperPreset: 'default',
@@ -749,6 +782,7 @@ export class StateManager {
 
     this.data.player = {
       queue: [],
+      queueTarget: null,
       cursor: 0,
       paused: false,
       playTimer: null,
@@ -756,6 +790,7 @@ export class StateManager {
       speed: 900,
       jitter: 250,
       script: '',
+      interactiveScript: '',
     };
 
     this.data.colorBySpeaker.clear();

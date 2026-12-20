@@ -1,0 +1,74 @@
+/* Renk seçimleri. Yerel seçici korunur ve HEX ile palet aynı alana yazılır. */
+#settings .color-fields {
+  display: grid;
+  grid-template-columns: 44px minmax(90px, 1fr) minmax(68px, auto);
+  gap: 6px;
+  align-items: center;
+}
+#settings .color-fields :is(input, button) {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0 6px;
+  background: var(--studio-surface, var(--wa-input-bg));
+  color: inherit;
+  border: 1px solid var(--studio-line, var(--wa-divider));
+  border-radius: 10px;
+  margin: 0;
+}
+#settings .color-fields input[type="color"] {
+  cursor: pointer;
+  padding: 4px;
+}
+#settings .color-fields input::-webkit-color-swatch-wrapper { padding: 0; }
+#settings .color-fields input::-webkit-color-swatch { border: none; border-radius: 6px; }
+#settings .color-fields input::-moz-color-swatch { border: none; border-radius: 6px; }
+#settings .color-fields .color-hex {
+  text-align: center;
+  font: 16px/1.25 ui-monospace, monospace;
+  text-transform: uppercase;
+}
+#settings .color-fields button::after {
+  content: '';
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  width: 5px;
+  height: 5px;
+  transform: translateY(-1px) rotate(45deg);
+}
+#settings .color-fields button[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+#settings .color-fields button[aria-expanded="true"] { color: var(--studio-accent, var(--wa-green)); border-color: currentColor; }
+#settings .color-tools :is(input, button):focus-visible {
+  outline: 2px solid var(--studio-accent, var(--wa-green));
+  outline-offset: 1px;
+}
+#settings .color-feedback:not(:empty) {
+  color: #ffc278;
+  font-size: 13px;
+  margin-top: 5px;
+}
+body.theme-light #settings .color-feedback:not(:empty) { color: #954400; }
+#settings .color-palette[hidden] { display: none; }
+#settings .color-palette > span { display: block; margin-top: 8px; font-size: 12px; }
+#settings .color-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); }
+#settings .color-strip button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  margin: 0;
+}
+#settings .color-strip button::before {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 1px solid #8696a066;
+}
+#settings .color-strip button[aria-pressed="true"]::before {
+  outline: 2px solid var(--studio-accent, var(--wa-green));
+  outline-offset: 2px;
+}

@@ -19,6 +19,8 @@ export function updateStatusBar() {
   if (timeEl) {
     const override = settings.statusTimeOverride?.trim();
     timeEl.textContent = override || nowTime();
+    const sample = document.querySelector('.task-sample-clock');
+    if (sample && !sample.closest('[data-comparing]')) sample.textContent = timeEl.textContent;
   }
 }
 
@@ -208,5 +210,6 @@ export function initStatusBar() {
 
   // Restore operator name from state
   const saved = state.get('settings')?.operatorName;
-  if (saved) setOperatorName(saved);
+  const operator = $one('.status-operator');
+  if (operator) operator.textContent = saved || 'Turkcell';
 }
