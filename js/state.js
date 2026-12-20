@@ -288,6 +288,7 @@ export class StateManager {
         statusBarHeight: DEFAULT_STATE.statusBarHeight,
         statusBarFontSize: DEFAULT_STATE.statusBarFontSize,
         statusBarIconScale: DEFAULT_STATE.statusBarIconScale,
+        statusBarTextColor: null,
         statusBarColor: DEFAULT_STATE.statusBarColor,
       },
 
@@ -680,7 +681,7 @@ export class StateManager {
     }
 
     if (data.settings) {
-      Object.assign(this.data.settings, { showMembers: false, operatorName: 'Turkcell' }, data.settings);
+      Object.assign(this.data.settings, { statusBarTextColor: null, showMembers: false, operatorName: 'Turkcell' }, data.settings);
     }
 
     if (data.messageTimes) {
@@ -761,6 +762,7 @@ export class StateManager {
       statusBarHeight: 28,
       statusBarFontSize: 11,
       statusBarIconScale: 1,
+      statusBarTextColor: null,
       statusBarColor: null,
     };
 

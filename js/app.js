@@ -639,6 +639,8 @@ function bindEventHandlers() {
     setTextContent('statusBarIconScaleValue', `${val.toFixed(2).replace(/\.?0+$/, '')}x`);
   });
 
+  bindInput('statusBarTextColorInput', e => state.set('settings.statusBarTextColor', e.target.value));
+  bindClick('autoStatusInk', () => state.set('settings.statusBarTextColor', null));
   bindInput('statusBarColorInput', (e) => {
     setStatusBarColor(e.target.value);
   });

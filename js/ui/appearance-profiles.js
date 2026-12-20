@@ -10,10 +10,10 @@ const limits = {
   statusBarHeight: [24, 48], statusBarFontSize: [10, 16], statusBarIconScale: [0.8, 1.5],
   batteryPercent: [0, 100], batteryHealth: [0, 100],
 };
-const colors = ['headerColor', 'headerTextColor', 'headerIconColor', 'bubbleInColor', 'bubbleOutColor', 'statusBarColor', 'wallpaperColor'];
+const colors = ['headerColor', 'headerTextColor', 'headerIconColor', 'bubbleInColor', 'bubbleOutColor', 'statusBarColor', 'statusBarTextColor', 'wallpaperColor'];
 
 function snapshot(input) {
-  const result = {};
+  const result = { statusBarTextColor: null };
   for (const [key, [min, max]] of Object.entries(limits)) {
     if (Number.isFinite(input[key])) result[key] = Math.max(min, Math.min(max, input[key]));
   }
@@ -44,7 +44,7 @@ function android(theme) {
     statusBarFontSize, statusBarIconScale } = DEFAULT_STATE;
   return { theme, headerColor, wallpaperColor, wallpaperPreset, wallpaperImageDataUrl: null,
     chatFontSize, chatLineHeight, bubbleSize, bubblePaddingY, statusBarHeight, statusBarFontSize,
-    statusBarIconScale, headerTextColor: null, headerIconColor: null, statusBarColor: null,
+    statusBarIconScale, headerTextColor: null, headerIconColor: null, statusBarColor: null, statusBarTextColor: null,
     bubbleInColor: null, bubbleOutColor: null };
 }
 

@@ -78,6 +78,28 @@ describe('Görünüm ve senaryo araçları', () => {
     expect(state.get('settings.tickStatus')).toBe('sent');
     expect(state.get('player.script')).toContain('İkinci');
   });
+  it('shares status icons and follows the background unless text color is pinned', () => {
+    const phone = find('.stage .phone');
+    const ink = () => phone.style.getPropertyValue('--status-ink');
+    for (const icon of ['signal-icon', 'wifi-icon', 'battery-icon']) {
+      expect(find('.studio-status .' + icon)).not.toBeNull();
+    }
+    change('statusBarColorInput', '#ffffff');
+    expect(ink()).toBe('#000000');
+    change('statusBarTextColorInput', '#004488');
+    expect(ink()).toBe('#004488');
+    expect(state.export().settings.statusBarTextColor).toBe('#004488');
+    change('statusBarColorInput', '#000000');
+    expect(ink()).toBe('#004488');
+    el('autoStatusInk').click();
+    expect(ink()).toBe('#ffffff');
+    expect(el('statusBarTextColorInput').value).toBe('#ffffff');
+    expect(find('#taskAppearanceSample').style.getPropertyValue('--sample-ink')).toBe(ink());
+    change('statusBarIconScaleControl', '1.5');
+    expect(phone.style.getPropertyValue('--status-bar-icon-scale')).toBe('1.5');
+    expect(find('#taskAppearanceSample').style.getPropertyValue('--sample-scale')).toBe('1.5');
+  });
+
   it('previews actual rows and allows selecting only after entering edit mode', () => {
     const before = JSON.stringify(state.export());
     el('taskFullPreview').click();

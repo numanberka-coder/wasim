@@ -89,3 +89,6 @@
   referans ekrana gore ayarlanmali.
 - **Duzeltme:** Kritik FAB ve chat header ikonlari icin genel ikon sozlesmesi
   korunacak, ama sorunlu `data-phone-icon` hedeflerine ozel olcu verilecek.
+
+## Üst çubuk
+- Küçük örnek ve telefon aynı simgeleri kullanmalı. Ölçek uçlarında üç simgenin boyutunu ve aralarındaki boşluğu, siyah ve beyaz zeminde yazı kontrastını doğrula.

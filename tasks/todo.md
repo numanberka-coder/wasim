@@ -1,10 +1,17 @@
+## Telefon üst çubuğu
+
+- [x] Sinyal, Wi-Fi ve pil ölçülerini tüm önizlemelerde eşle.
+- [x] Otomatik kontrast ve elle yazı/simge rengi seçimini profil ve proje kayıtlarıyla doğrula.
+
+Doğrulama: 481 test geçti. Chromium’da 320, 390 ve 1280 px genişliklerde simge ölçeği, otomatik kontrast ve özel renk kontrol edildi.
+
 ## Görsel düzenleyici ve sohbet akışı
 
 - [x] Görünümde dokunarak seçim, gerçek senaryo örneği, sabit önizleme, tam sohbet ve geri alma.
 - [x] Düzenleyicinin temasını ayır, profil, karşılaştırma, renk ve duvar kâğıdı araçlarını ekle.
 - [x] Hız ve duvar kâğıdı seçimlerini düzelt, konuşma eylemlerini erişilebilir tut, sohbetlere ayrı senaryo bağla.
 - [x] Eski kayıtlar, mobil/masaüstü tarayıcı, testler, kapsam, PWA ve taşınabilir sürümü doğrula.
-- [ ] Dal ve PR testleri sonrası Pages yayını ve canlı kontrol.
+- [x] Dal ve PR testleri sonrası Pages yayını ve canlı kontrol.
 
 # Mobil Üretim UX Dönüşümü — Aktif Plan
 

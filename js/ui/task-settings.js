@@ -159,7 +159,7 @@ export function initTaskSettings({ onPreview, onNavigate } = {}) {
   move('settingsStatusBarAccordion', appearance);
   title('settingsStatusBarAccordion', 'Telefon üst çubuğu');
   const statusAdvanced = disclosure(body('settingsStatusBarAccordion'), 'statusbar');
-  moveFields(['operatorNameInput', 'batteryHealthInput', 'statusBarHeightControl', 'statusBarFontSizeControl', 'statusBarIconScaleControl', 'statusBarColorInput'], statusAdvanced);
+  moveFields(['operatorNameInput', 'batteryHealthInput', 'statusBarHeightControl', 'statusBarFontSizeControl', 'statusBarIconScaleControl', 'statusBarColorInput', 'statusBarTextColorInput'], statusAdvanced);
   move('resetStatusBarColorBtn', statusAdvanced);
   label('batteryPercentInput', 'Pil yüzdesi');
   label('batteryHealthInput', 'Pil sağlığı (%)');

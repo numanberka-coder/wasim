@@ -1,33 +1,15 @@
+import { normalizeHex, contrastRatio, statusInk } from '../contrast.js';
+export { normalizeHex, contrastRatio };
 import { THEME_DEFAULTS } from '../config.js';
 import { state } from '../state.js';
 import { createElement as el } from '../utils.js';
 
 const RECENT_KEY = 'wasim-recent-colors-v1';
-const FIELDS = ['wallpaperColor', 'headerColor', 'headerTextColor', 'headerIconColor', 'bubbleInColor', 'bubbleOutColor', 'statusBarColor'];
+const FIELDS = ['wallpaperColor', 'headerColor', 'headerTextColor', 'headerIconColor', 'bubbleInColor', 'bubbleOutColor', 'statusBarColor', 'statusBarTextColor'];
 const PRESETS = {
   dark: ['#1f2c33', '#005c4b', '#234b73', '#613f72', '#834330'],
   light: ['#ffffff', '#d4f5e2', '#cce7ff', '#eee2ff', '#ffddd2'],
 };
-
-export function normalizeHex(value) {
-  const hex = String(value).trim().replace(/^#/, '').toLowerCase();
-  if (/^[a-f0-9]{3}$/.test(hex)) return '#' + [...hex].map(c => c + c).join('');
-  return /^[a-f0-9]{6}$/.test(hex) ? '#' + hex : null;
-}
-
-// sRGB → doğrusal parlaklık. Normal metin için 4,5 ve simgeler için 3 kullanılır.
-function luminance(hex) {
-  const [r, g, b] = hex.slice(1).match(/../g).map(pair => {
-    const c = parseInt(pair, 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
-
-export function contrastRatio(a, b) {
-  const l = luminance(a), r = luminance(b);
-  return (Math.max(l, r) + 0.05) / (Math.min(l, r) + 0.05);
-}
 
 // Küçültülmüş görselin yakın tonlarını grupla. Saydam pikseller palete girmez.
 export function paletteFromPixels(data) {
@@ -76,6 +58,7 @@ function resolveColors(settings) {
     colors[key] = normalizeHex(settings[key]) || normalizeHex(defaults[key]) || '#ffffff';
   }
   colors.statusBarColor = normalizeHex(settings.statusBarColor) || colors.headerColor;
+  colors.statusBarTextColor = statusInk(settings);
   return colors;
 }
 
@@ -83,8 +66,8 @@ function warning(key, colors, light) {
   let ratio;
   if (key === 'bubbleOutColor' || key === 'bubbleInColor') {
     ratio = contrastRatio(colors[key], light ? '#111b21' : '#e9edef');
-  } else if (key === 'statusBarColor') {
-    ratio = contrastRatio(colors[key], light ? '#ffffff' : '#e9edef');
+  } else if (key === 'statusBarTextColor') {
+    ratio = contrastRatio(colors[key], colors.statusBarColor);
   } else if (key === 'headerIconColor' || key === 'headerTextColor') {
     ratio = contrastRatio(colors[key], colors.headerColor);
   } else return '';

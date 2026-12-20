@@ -151,7 +151,7 @@
   /* Yazı boyutu ayarlanabilir (Ayarlar → Durum Çubuğu); çocuklar em ile ölçeklenir */
   font-size: var(--status-bar-font-size, 11px);
   font-weight: 600;
-  color: var(--wa-text);
+  color: var(--status-ink, #fff);
   position: relative;
   /* Header (10-11), doodle katmanı ve mobil bottom sheet'in (603) üzerinde */
   z-index: 650;
@@ -177,9 +177,10 @@
 }
 
 .status-right {
+  --icon-unit: calc(1px * var(--status-bar-icon-scale, 1));
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: calc(4 * var(--icon-unit));
   margin-left: auto;
   flex-shrink: 0;
   padding-right: 20px;
@@ -189,14 +190,14 @@
 .status-operator {
   font-size: 1em;
   font-weight: 500;
-  color: var(--wa-text);
+  color: inherit;
   letter-spacing: 0.05px;
 }
 
 .status-network {
   font-size: 0.9em;
   font-weight: 700;
-  color: var(--wa-text);
+  color: inherit;
   letter-spacing: 0.3px;
 }
 
@@ -204,21 +205,21 @@
 .signal-icon {
   display: flex;
   align-items: flex-end;
-  gap: 1.2px;
-  height: 10px;
+  gap: calc(1.2 * var(--icon-unit));
+  height: calc(10 * var(--icon-unit));
 }
 
 .signal-icon span {
-  background: var(--wa-text);
-  width: 2.5px;
-  border-radius: 0.8px;
+  background: currentColor;
+  width: calc(2.5 * var(--icon-unit));
+  border-radius: calc(0.8 * var(--icon-unit));
   flex-shrink: 0;
 }
 
-.signal-icon span:nth-child(1) { height: 3px; }
-.signal-icon span:nth-child(2) { height: 5px; }
-.signal-icon span:nth-child(3) { height: 7px; }
-.signal-icon span:nth-child(4) { height: 10px; }
+.signal-icon span:nth-child(1) { height: calc(3 * var(--icon-unit)); }
+.signal-icon span:nth-child(2) { height: calc(5 * var(--icon-unit)); }
+.signal-icon span:nth-child(3) { height: calc(7 * var(--icon-unit)); }
+.signal-icon span:nth-child(4) { height: calc(10 * var(--icon-unit)); }
 
 .signal-icon span.faded {
   opacity: 0.3;
@@ -229,32 +230,24 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
-  color: var(--wa-text);
+  width: calc(14 * var(--icon-unit));
+  height: calc(14 * var(--icon-unit));
+  color: inherit;
 }
 .wifi-icon svg {
-  width: 14px;
-  height: 14px;
+  width: calc(14 * var(--icon-unit));
+  height: calc(14 * var(--icon-unit));
 }
 
 /* Battery — bar font boyutuna göre ölçeklenir */
 .battery {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: calc(3 * var(--icon-unit));
   font-size: 1em;
   font-weight: 500;
-  letter-spacing: 0.1px;
-  color: var(--wa-text);
-}
-
-/* Durum çubuğu ikonları — ayarlanabilir ölçek (Ayarlar → Durum Çubuğu) */
-.signal-icon,
-.wifi-icon,
-.battery-icon {
-  transform: scale(var(--status-bar-icon-scale, 1));
-  transform-origin: center;
+  letter-spacing: calc(0.1 * var(--icon-unit));
+  color: inherit;
 }
 
 .phone.battery-hidden .battery {
@@ -263,8 +256,8 @@
 
 .battery-icon {
   position: relative;
-  width: 20px;
-  height: 10px;
+  width: calc(20 * var(--icon-unit));
+  height: calc(10 * var(--icon-unit));
   display: flex;
   align-items: center;
 }
@@ -272,31 +265,31 @@
 .battery-frame {
   position: absolute;
   inset: 0;
-  border: 1.4px solid var(--wa-text);
-  border-radius: 2px;
+  border: calc(1.4 * var(--icon-unit)) solid currentColor;
+  border-radius: calc(2 * var(--icon-unit));
   opacity: 0.9;
 }
 
 .battery-tip {
   position: absolute;
-  right: -3px;
-  top: 2.5px;
-  width: 2px;
-  height: 5px;
-  background: var(--wa-text);
-  border-radius: 0 1px 1px 0;
+  right: calc(-3 * var(--icon-unit));
+  top: calc(2.5 * var(--icon-unit));
+  width: calc(2 * var(--icon-unit));
+  height: calc(5 * var(--icon-unit));
+  background: currentColor;
+  border-radius: 0 calc(1 * var(--icon-unit)) calc(1 * var(--icon-unit)) 0;
   opacity: 0.9;
 }
 
 .battery-fill {
   position: absolute;
-  left: 2px;
-  right: 2px;
-  top: 2px;
-  height: calc(100% - 4px);
+  left: calc(2 * var(--icon-unit));
+  right: calc(2 * var(--icon-unit));
+  top: calc(2 * var(--icon-unit));
+  height: calc(100% - 4 * var(--icon-unit));
   width: auto;
-  background: var(--wa-text);
-  border-radius: 1px;
+  background: currentColor;
+  border-radius: calc(1 * var(--icon-unit));
   transform-origin: left;
   transform: scaleX(var(--battery-level, 0));
   transition: transform 0.25s ease, background 0.2s ease;
@@ -1642,40 +1635,6 @@
   border-left: 1px solid rgba(255,255,255,.3);
   border-right: 1px solid rgba(255,255,255,.2);
   border-bottom: 1px solid rgba(0,0,0,.08);
-}
-
-/* Light modda status bar text/icons beyaz olmalı (yeşil header üzerinde) */
-.phone.light .status-bar {
-  color: #ffffff;
-}
-
-.phone.light .status-operator,
-.phone.light .status-network {
-  color: #ffffff;
-}
-
-.phone.light .signal-icon span {
-  background: #ffffff;
-}
-
-.phone.light .wifi-icon {
-  color: #ffffff;
-}
-
-.phone.light .battery {
-  color: #ffffff;
-}
-
-.phone.light .battery-frame {
-  border-color: #ffffff;
-}
-
-.phone.light .battery-tip {
-  background: #ffffff;
-}
-
-.phone.light .battery-fill {
-  background: #ffffff;
 }
 
 /* Light modda header avatar online indicator */

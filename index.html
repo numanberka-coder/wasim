@@ -914,13 +914,18 @@ Destek: Bunu anlayamadım 🤔"></textarea>
                 <output id="statusBarFontSizeValue">11px</output>
               </div>
               <div class="range-row">
-                <label for="statusBarIconScaleControl">İkon Boyutu</label>
+                <label for="statusBarIconScaleControl">Sinyal, Wi-Fi ve pil boyutu</label>
                 <input type="range" id="statusBarIconScaleControl" min="0.8" max="1.5" step="0.05" value="1" data-unit="x">
                 <output id="statusBarIconScaleValue">1x</output>
               </div>
               <div class="form-group" style="margin-top: 12px;">
                 <label for="statusBarColorInput">Üst çubuk rengi</label>
                 <input type="color" id="statusBarColorInput" value="#1f2c33">
+              </div>
+              <div class="form-group">
+                <label for="statusBarTextColorInput">Yazı ve simge rengi</label>
+                <input type="color" id="statusBarTextColorInput" value="#ffffff">
+                <button class="secondary" type="button" id="autoStatusInk">Otomatik kontrast</button>
               </div>
               <button id="resetStatusBarColorBtn" type="button" class="secondary btn-sm" style="margin-top: 8px;"><span class="ui-icon" data-ui-icon="refresh"></span>Header Rengine Dön</button>
               <p class="hint">Kurulu uygulamada barı telefonunuzun gerçek durum çubuğuna benzetmek için ayarlayın.</p>
