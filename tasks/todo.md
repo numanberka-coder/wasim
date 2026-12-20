@@ -1,3 +1,11 @@
+## ROADMAP 7 hazırlığı
+
+- [x] Faz 64 sonrasındaki kapsamı ve öncelikleri belirle.
+- [x] Bağımlılıkları, kabul senaryolarını ve teknik riskleri yaz.
+- [x] Faz sırasını ve belge bağlantılarını doğrula.
+
+Kontrol sonucu — [ROADMAP 7](../ROADMAP7.md) içinde 65–75 sırası, 11 fazın ön koşulları, kabul örnekleri ve belge bağlantıları doğrulandı. Geliştirme görevleri açık.
+
 ## Durum çubuğu paleti
 
 - [x] Açık ve koyu tema renklerini durum çubuğuna ve örneğe uygula.

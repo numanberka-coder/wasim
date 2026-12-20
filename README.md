@@ -94,6 +94,7 @@ Senaryoyu oynatin ve telefon onizlemesinde sonucu kontrol edin. Ilk basarili den
 | `tasks/` | Plan, faz notlari ve lessons dosyalari. |
 | `ROADMAP4.md` | Faz 28-35 urunlesme ve onboarding yol haritasi. |
 | `ROADMAP6.md` | Faz 53-59 mobil uretim UX donusumu yol haritasi. |
+| [ROADMAP7.md](ROADMAP7.md) | Faz 65–75 için önerilen sohbet, çıktı ve zamanlama planı. |
 
 ## Nerede Ne Var?
 
