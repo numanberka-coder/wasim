@@ -4,14 +4,23 @@
 
 import { $ } from '../utils.js';
 import { state } from '../state.js';
+import { parseScript } from '../features/script-parser.js';
 import { THEME_DEFAULTS } from '../config.js';
-import { applyWallpaper } from './wallpaper.js';
+
 
 
 
 /**
  * Sync header with current state
  */
+export function memberNames() {
+  const names = new Set();
+  for (const event of parseScript(state.get('player.script'))) {
+    if (event.who && !state.isSelf(event.who)) names.add(event.who);
+  }
+  return [...names, 'Sen'].join(', ');
+}
+
 export function syncHeader() {
   const group = state.get('group');
   const settings = state.get('settings');
@@ -25,7 +34,7 @@ export function syncHeader() {
   // Update status
   const statusEl = $('headerStatus');
   if (statusEl) {
-    statusEl.textContent = group.subtitle || '';
+    statusEl.textContent = settings.showMembers ? memberNames() : group.subtitle || '';
   }
 
   // Update day divider
@@ -249,7 +258,7 @@ export function setBubbleInColor(color) {
  * Reset bubble colors to theme defaults
  */
 export function resetBubbleColors() {
-  state.set('settings.bubbleOutColor', null);
+  state.set('settings.bubbleOutColor', null, true);
   state.set('settings.bubbleInColor', null);
   applyBubbleColors(null, null);
 }
@@ -261,45 +270,21 @@ export function applyTheme(theme) {
   const phone = document.querySelector('.phone');
   if (!phone) return;
 
-  if (theme === 'light') {
-    phone.classList.add('light');
-    document.body.classList.add('theme-light');
-    // Light modda header rengi yeşil olmalı (kullanıcı özelleştirmemişse)
-    const currentHeaderColor = state.get('settings.headerColor');
-    if (currentHeaderColor === THEME_DEFAULTS.dark.headerColor) {
-      phone.style.setProperty('--wa-header-color', THEME_DEFAULTS.light.headerColor);
-    }
-    // Light wallpaper uygula (kullanıcı custom seçmemişse)
-    const currentPreset = state.get('settings.wallpaperPreset');
-    if (currentPreset === 'default' || currentPreset === 'velvet' || currentPreset === 'graph' || currentPreset === 'plain') {
-      state.set('settings.wallpaperPreset', 'light-default', true);
-      applyWallpaper();
-      const presetEl = document.getElementById('wallpaperPreset');
-      if (presetEl) presetEl.value = 'light-default';
-    }
-  } else {
-    phone.classList.remove('light');
-    document.body.classList.remove('theme-light');
-    // Dark moda geri dön
-    const currentHeaderColor = state.get('settings.headerColor');
-    if (currentHeaderColor === THEME_DEFAULTS.dark.headerColor || currentHeaderColor === THEME_DEFAULTS.light.headerColor) {
-      phone.style.setProperty('--wa-header-color', THEME_DEFAULTS.dark.headerColor);
-    }
-    // Dark wallpaper uygula
-    const currentPreset = state.get('settings.wallpaperPreset');
-    if (currentPreset === 'light-default' || currentPreset === 'light-plain') {
-      state.set('settings.wallpaperPreset', 'default', true);
-      applyWallpaper();
-      const presetEl = document.getElementById('wallpaperPreset');
-      if (presetEl) presetEl.value = 'default';
-    }
-  }
+  phone.classList.toggle('light', theme === 'light');
 }
 
-/**
- * Set theme — updates state + applies
- */
+/** Yalnızca tema varsayılanlarını değiştir. Özel duvar kâğıdı ve renkleri koru. */
 export function setTheme(theme) {
-  state.set('settings.theme', theme);
+  const settings = state.get('settings');
+  if (settings.theme === theme) return;
+  const from = THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark;
+  const to = THEME_DEFAULTS[theme];
+  const next = { ...settings, theme };
+  if (settings.wallpaperPreset === from.wallpaperPreset) next.wallpaperPreset = to.wallpaperPreset;
+  if (settings.wallpaperPreset === 'plain' || settings.wallpaperPreset === 'light-plain') {
+    next.wallpaperPreset = theme === 'light' ? 'light-plain' : 'plain';
+  }
+  if (settings.headerColor === from.headerColor || !settings.headerColor) next.headerColor = to.headerColor;
+  state.set('settings', next);
   applyTheme(theme);
 }

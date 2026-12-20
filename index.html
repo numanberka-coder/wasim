@@ -38,6 +38,9 @@
   <link rel="stylesheet" href="css/task-settings.css">
   <link rel="stylesheet" href="css/motion.css">
   <link rel="stylesheet" href="css/recording-view.css">
+  <link rel="stylesheet" href="css/appearance-studio.css">
+  <link rel="stylesheet" href="css/appearance-profiles.css">
+  <link rel="stylesheet" href="css/color-tools.css">
 </head>
 <body>
   <div class="app-container">
@@ -73,7 +76,7 @@
             </button>
           </div>
           <div class="action-group" data-action-group="settings" aria-label="Ayarlar">
-            <button id="actionThemeToggleBtn" class="action-btn action-btn-icon" title="Tema Değiştir">
+            <button id="actionThemeToggleBtn" class="action-btn action-btn-icon" title="Düzenleyici temasını değiştir" aria-label="Düzenleyici temasını değiştir">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
             </button>
           </div>
@@ -121,7 +124,7 @@
             <div class="form-group">
               <label for="groupTargetConversation">Hedef sohbet</label>
               <select id="groupTargetConversation" class="target-conversation-select" data-target-conversation></select>
-              <p class="hint">Eklediğiniz mesajlar ve oynatma bu sohbete uygulanır.</p>
+              <p class="hint">Her sohbetin kendi mesaj akışı vardır.</p>
             </div>
             <div class="form-group">
               <label for="groupTitle">Grup Adı</label>
@@ -286,7 +289,7 @@
           <div class="form-group">
             <label for="scriptTargetConversation">Hedef sohbet</label>
             <select id="scriptTargetConversation" class="target-conversation-select" data-target-conversation></select>
-            <p class="hint">Eklediğiniz mesajlar ve oynatma bu sohbete uygulanır.</p>
+            <p class="hint">Her sohbetin kendi mesaj akışı vardır.</p>
           </div>
 
           <section class="mobile-script-flow" id="mobileScriptFlow" aria-labelledby="mobileScriptFlowTitle">
@@ -881,13 +884,13 @@ Destek: Bunu anlayamadım 🤔"></textarea>
               </div>
               <div class="divider"></div>
               <div class="form-group">
-                <label for="statusTimeInput">Saat (boş bırak = gerçek saat)</label>
+                <label for="statusTimeInput">Telefon saati</label>
                 <input type="time" id="statusTimeInput" step="60">
               </div>
               <div class="divider"></div>
               <label class="checkbox-row">
                 <input type="checkbox" id="batteryVisible" checked>
-                <span class="checkbox-label">Batarya Göster</span>
+                <span class="checkbox-label">Pili göster</span>
               </label>
               <div class="form-grid" style="margin-top: 12px;">
                 <div class="form-group">
@@ -916,7 +919,7 @@ Destek: Bunu anlayamadım 🤔"></textarea>
                 <output id="statusBarIconScaleValue">1x</output>
               </div>
               <div class="form-group" style="margin-top: 12px;">
-                <label for="statusBarColorInput">Bar Rengi</label>
+                <label for="statusBarColorInput">Üst çubuk rengi</label>
                 <input type="color" id="statusBarColorInput" value="#1f2c33">
               </div>
               <button id="resetStatusBarColorBtn" type="button" class="secondary btn-sm" style="margin-top: 8px;"><span class="ui-icon" data-ui-icon="refresh"></span>Header Rengine Dön</button>
@@ -1033,7 +1036,7 @@ Destek: Bunu anlayamadım 🤔"></textarea>
         <!-- Status Bar -->
         <div class="status-bar">
           <div class="status-left">
-            <span id="statusTime">12:00</span>
+            <span id="statusTime">12:00</span><span class="status-operator"></span>
           </div>
           <div class="status-center"></div>
           <div class="status-right">

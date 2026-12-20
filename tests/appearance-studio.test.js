@@ -1,0 +1,95 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { state } from '../js/state.js';
+
+const el = id => document.getElementById(id);
+const find = selector => document.querySelector(selector);
+function change(id, value) {
+  const node = el(id);
+  node.value = value;
+  for (const type of ['input', 'change']) node.dispatchEvent(new Event(type, { bubbles: true }));
+}
+
+describe('Görünüm ve senaryo araçları', () => {
+  beforeAll(async () => {
+    localStorage.clear();
+    const doc = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+    document.body.innerHTML = doc.body.innerHTML;
+    window.matchMedia = vi.fn(() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    Element.prototype.scrollIntoView = vi.fn();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
+    vi.useFakeTimers();
+    await import('../js/app.js');
+    if (!find('.workspace-workbar')) document.dispatchEvent(new Event('DOMContentLoaded'));
+    find('button[data-target-panel=settings]').click();
+  });
+  afterAll(() => { vi.clearAllTimers(); vi.useRealTimers(); });
+
+  it('commits browser input before change without restoring old values', () => {
+    change('playbackPreset', 'slow');
+    expect(state.get('player.speed')).toBe(1500);
+    change('wallpaperPreset', 'velvet');
+    expect(state.get('settings.wallpaperPreset')).toBe('velvet');
+    find('[data-wallpaper=custom-image]').click();
+    expect(el('wallpaperImageFile').closest('.form-group').hidden).toBe(false);
+    find('[data-wallpaper=graph]').click();
+    expect(el('wallpaperPreset').value).toBe('graph');
+  });
+  it('keeps the chat palette and the editor independent', () => {
+    el('themeLightBtn').click();
+    expect(find('.phone').classList.contains('light')).toBe(true);
+    expect(document.body.classList.contains('theme-light')).toBe(false);
+    el('themeDarkBtn').click();
+    expect(el('wallpaperPreset').value).toBe('graph');
+    find('[data-editor-theme=light]').click();
+    expect(document.body.classList.contains('theme-light')).toBe(true);
+    expect(state.get('settings.theme')).toBe('dark');
+  });
+  it('selects the current script text safely and opens corresponding controls', () => {
+    state.set('player.script', 'Ada: <em>Birinci</em>\nAda: İkinci\nMe: Üçüncü');
+    find('.task-sample-in').click();
+    expect(el('studio-bubbles').hidden).toBe(false);
+    expect(find('.task-sample-in em')).toBeNull();
+    change('studioLine', '1');
+    expect(find('.task-sample-in span').textContent).toBe('İkinci');
+    find('.task-sample-header').click();
+    el('studioMembers').click();
+    expect(el('headerStatus').textContent).toContain('Ada');
+    find('.studio-status').click();
+    expect(el('studio-phone').hidden).toBe(false);
+    change('statusTimeInput', '11:52');
+    expect(find('.task-sample-clock').textContent).toBe('11:52');
+    el('studioClock').click();
+    expect(find('.task-sample-clock').textContent).toBe(el('statusTime').textContent);
+  });
+  it('compares and undoes only appearance without touching script or ticks', () => {
+    const sample = el('taskAppearanceSample');
+    const old = state.get('settings.chatFontSize');
+    change('fontSizeControl', '18');
+    const compare = el('studioCompare');
+    compare.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+    expect(sample.style.getPropertyValue('--sample-font')).toBe(old + 'px');
+    expect(state.get('settings.chatFontSize')).toBe(18);
+    compare.dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+    expect(sample.style.getPropertyValue('--sample-font')).toBe('18px');
+    state.set('settings.tickStatus', 'sent');
+    el('studioUndo').click();
+    expect(state.get('settings.chatFontSize')).toBe(old);
+    expect(state.get('settings.tickStatus')).toBe('sent');
+    expect(state.get('player.script')).toContain('İkinci');
+  });
+  it('previews actual rows and allows selecting only after entering edit mode', () => {
+    const before = JSON.stringify(state.export());
+    el('taskFullPreview').click();
+    const bubble = find('.studio-preview .msg-bubble');
+    expect(bubble.textContent).toContain('Birinci');
+    bubble.click();
+    expect(el('settings').dataset.part).toBe('phone');
+    find('.studio-preview-modal .app-modal-actions button').click();
+    bubble.click();
+    expect(el('settings').dataset.part).toBe('bubbles');
+    expect(el('studioLine').value).toBe('0');
+    expect(JSON.stringify(state.export())).toBe(before);
+    expect(find('.studio-preview [id]')).toBeNull();
+  });
+});

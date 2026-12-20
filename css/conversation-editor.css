@@ -49,3 +49,48 @@ body.theme-light .mobile-script-add-btn { box-shadow: none; }
   .mobile-script-card { min-width: 0; }
   .mobile-script-composer textarea { font-size: 16px; }
 }
+
+/* Alt satır hem panel hem mobil portal içinde kendi kaydırma alanını izler. */
+#script:has(.conversation-dock) { padding-bottom: 0; scroll-padding-bottom: 72px; }
+.workspace-app .mobile-overlay-body:has(#script .conversation-dock) {
+  padding-bottom: 0;
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+}
+.conversation-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+  margin: 16px -12px 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--wa-divider);
+  background: #101c24;
+}
+body.theme-light .conversation-dock { background: #f0f2f5; }
+.mobile-overlay-body .conversation-dock {
+  margin-inline: -24px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.conversation-dock .player-controls {
+  flex: 1 0 auto;
+  flex-flow: row nowrap;
+  gap: 6px;
+  margin: 0;
+}
+.conversation-dock button {
+  margin: 0;
+  min-height: 44px;
+  padding: 8px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.conversation-dock .mobile-script-add-btn { flex: 1.2 1 auto; width: auto; }
+.conversation-dock .player-controls button { flex: 1; width: auto; }
+.conversation-dock #resetBtn { flex: 0 0 44px; }
+.conversation-dock #pauseBtn:disabled,
+.conversation-dock #pauseBtn:disabled + #resetBtn,
+.conversation-dock #playBtn:has(+ #pauseBtn:enabled),
+.mobile-overlay:has(.conversation-dock) #moPlayBtn,
+.conversation-dock:has(#mobileScriptAddBtn[hidden]),
+.keyboard-open .mobile-overlay .conversation-dock { display: none; }

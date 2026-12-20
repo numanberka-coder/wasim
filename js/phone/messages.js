@@ -3,6 +3,7 @@
    ======================================== */
 
 import { $, escapeHtml, timeToMinutes, minutesToTime, nowTime, Logger, parseSVG, createElement } from '../utils.js';
+import { memberNames } from './header.js';
 import { showToast } from '../ui/toast.js';
 import { state } from '../state.js';
 
@@ -985,7 +986,7 @@ function _clearHeaderTyping() {
 
   statusEl.classList.remove('is-typing');
   const group = state.get('group');
-  statusEl.textContent = group.subtitle || 'Online';
+  statusEl.textContent = state.get('settings.showMembers') ? memberNames() : group.subtitle || 'Online';
 }
 
 /**
@@ -1130,6 +1131,7 @@ function scrollToBottom() {
 }
 
 export {
+  buildMessageRow,
   addMessage,
   addSystemMessage,
   addTypingBubble,

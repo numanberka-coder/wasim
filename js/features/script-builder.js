@@ -113,7 +113,10 @@ function setupInteractiveDemo() {
     const tpl = SCRIPT_TEMPLATES.find(t => t.id === 'interactive-demo') || null;
     if (tpl) {
       const box = $('interactiveScriptBox');
-      if (box) box.value = tpl.script.trim();
+      if (box) {
+        box.value = tpl.script.trim();
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      }
       showSuccess('İnteraktif demo şablonu yüklendi!');
     } else {
       showError('İnteraktif demo şablonu bulunamadı');
@@ -531,9 +534,11 @@ function setupComposerTypes() {
     if (!file) return;
     const selectedType = type.value;
     const selectedSource = editingSource;
+    const selectedConversation = editingConversation;
     try {
       const data = await readFileAsDataURL(file);
-      if (composer.hidden || type.value !== selectedType || selectedSource !== editingSource) return;
+      if (composer.hidden || type.value !== selectedType || selectedSource !== editingSource ||
+          selectedConversation !== editingConversation) return;
       $('conversationField_' + (selectedType === 'sticker' ? 'stickerVal' : 'url')).value = data;
       composerError();
     } catch {
@@ -544,14 +549,14 @@ function setupComposerTypes() {
   syncComposerFields();
 }
 
-function openMobileScriptComposer(line = null) {
+function openMobileScriptComposer(line = null, draft = null) {
   const composer = $('mobileScriptComposer');
   const message = $('mobileScriptMessage');
   if (!composer || !message) return;
-  const parsed = line ? parseEditableLine(line.raw) : { type: 'message', values: {} };
+  const parsed = draft || (line ? parseEditableLine(line.raw) : { type: 'message', values: {} });
   if (!parsed) { focusScriptLine(line.lineNumber); return; }
-  mobileScriptEditingLine = line?.sourceIndex ?? null;
-  editingSource = state.get('player.script') || '';
+  mobileScriptEditingLine = draft?.index ?? line?.sourceIndex ?? null;
+  editingSource = draft?.source ?? state.get('player.script') ?? '';
   editingConversation = state.get('conversations.activeId');
   fillMobileSenderOptions(parsed.values.who || '');
   if (parsed.values.who && !$('mobileScriptSender').value) {
@@ -566,10 +571,12 @@ function openMobileScriptComposer(line = null) {
   }
   syncComposerFields();
   composerError();
-  $('mobileScriptComposerTitle').textContent = line ? 'Mesajı düzenle' : 'Yeni mesaj';
-  $('mobileScriptSaveBtn').textContent = line ? 'Değişiklikleri Kaydet' : 'Konuşmaya Ekle';
+  const editing = mobileScriptEditingLine !== null;
+  $('mobileScriptComposerTitle').textContent = editing ? 'Mesajı düzenle' : 'Yeni mesaj';
+  $('mobileScriptSaveBtn').textContent = editing ? 'Değişiklikleri Kaydet' : 'Konuşmaya Ekle';
   composer.hidden = false;
   $('mobileScriptAddBtn').hidden = true;
+  if (draft) return; // Sohbeti açarken klavyeyi kendiliğinden açma.
   const focusTarget = BUILDER_FIELDS[parsed.type].includes('text') ? message : composer.querySelector('[data-conversation-field]:not([hidden]) input');
   focusTarget?.focus();
 }
@@ -705,7 +712,8 @@ function syncMobileScriptPlaybackStatus() {
   if (!target) return;
   const player = state.get('player') || {};
   if (isPlayerPlaying()) target.textContent = 'Senaryo oynatılıyor';
-  else if (player.paused && (player.queue?.length || player.cursor)) target.textContent = 'Senaryo duraklatıldı';
+  else if (player.paused && (!player.queueTarget || player.queueTarget === state.get('conversations.activeId')) &&
+      (player.queue?.length || player.cursor)) target.textContent = 'Senaryo duraklatıldı';
   else target.textContent = 'Oynatmaya hazır';
 }
 
@@ -723,6 +731,13 @@ function renderMobileScriptFlow() {
   const issueCount = issueByLine.size;
   summary.textContent = `${lines.length} satır${issueCount ? ` · ${issueCount} geri bildirim` : ' · oynatmaya hazır'}`;
   syncMobileScriptPlaybackStatus();
+}
+
+// Kaydedilmemiş formlar yalnızca bu oturumda, kendi sohbetlerinde tutulur.
+function readComposerDraft() {
+  const values = { who: $('mobileScriptSender').value, text: $('mobileScriptMessage').value };
+  for (const key of Object.keys(FIELD_LABELS)) values[key] = $('conversationField_' + key).value;
+  return { index: mobileScriptEditingLine, source: editingSource, type: $('conversationMessageType').value, values };
 }
 
 function setupMobileScriptFlow() {
@@ -747,8 +762,33 @@ function setupMobileScriptFlow() {
     event.currentTarget.textContent = mobileScriptReorderMode ? 'Sıralamayı Bitir' : 'Sırala';
     renderMobileScriptFlow();
   });
-  unsubscribeScript = state.subscribe((path) => {
-    if (!path || path === 'player.script') {
+  const drafts = new Map();
+  let editorId = state.get('conversations.activeId');
+  unsubscribeScript = state.subscribe((path, detail) => {
+    const changed = path === 'conversations' || path === 'conversations.activeId';
+    if (!path || changed) {
+      const { activeId, items } = state.get('conversations');
+      if (!items.some(item => item.id === activeId)) return;
+      if (!path) drafts.clear();
+      if (detail?.removedId) drafts.delete(detail.removedId);
+      const replaced = !path || detail?.removedId === editorId;
+      if (replaced || editorId !== activeId) {
+        if (!replaced && editingConversation === editorId && !$('mobileScriptComposer')?.hidden) {
+          drafts.set(editorId, readComposerDraft());
+        }
+        closeMobileScriptComposer({ restoreFocus: false });
+        editorId = activeId;
+        if (drafts.has(activeId)) {
+          openMobileScriptComposer(null, drafts.get(activeId));
+          drafts.delete(activeId);
+        }
+        // Eski sohbetin geri alma kaydı bu sohbetin metnini değiştirmesin.
+        if (changed) clearHistory();
+        const status = $('conversationEditStatus');
+        if (status) status.textContent = '';
+      }
+    }
+    if (!path || changed || path === 'player.script') {
       const next = state.get('player.script') || '';
       if (box.value !== next) box.value = next;
       const issues = validateScript(next);

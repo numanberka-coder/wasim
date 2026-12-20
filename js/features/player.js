@@ -15,7 +15,6 @@ import { interactive, disableInteractiveMode, handleInteractiveInput } from './i
 // Aktif tik durumu — senaryo içinde @sent/@delivered/@read ile değişir
 let activeTickStatus = null;
 let playbackGeneration = 0;
-let playbackTarget = null;
 let playbackOwner = null;
 let running = false;
 const pendingTimers = new Set();
@@ -52,20 +51,16 @@ function scheduleTyping(callback, delay, row = null) {
 // append its message to the newly selected conversation.
 state.subscribe(path => {
   if (path === 'player.playback') return;
-  if (!path) {
-    pause();
-    // Imports mutate the existing player object; its previous queue is no longer
-    // a valid continuation even when the imported conversation has the same ID.
-    playbackOwner = null;
-    playbackTarget = null;
-    state.get('player').queue = [];
-    state.get('player').cursor = 0;
-    notifyPlaybackState();
+  const removed = path === 'conversations' && playbackOwner && !playbackOwner.queueTarget;
+  const edited = path === 'player.script' && playbackOwner?.queueTarget === currentTarget();
+  if (!path || removed || edited) {
+    // Düzenlenen, silinen veya yüklenen sohbette eski sıradan devam edilmez.
+    clearPlaybackQueue();
     return;
   }
   if ((running || pendingTimers.size) &&
       playbackOwner &&
-      (playbackOwner !== state.get('player') || playbackTarget !== currentTarget())) pause();
+      (playbackOwner !== state.get('player') || playbackOwner.queueTarget !== currentTarget())) pause();
 });
 
 function isPlayerPlaying() {
@@ -156,28 +151,28 @@ function pause() {
   notifyPlaybackState();
 }
 
+export function clearPlaybackQueue() {
+  pause();
+  const player = state.get('player');
+  player.queue = [];
+  player.cursor = 0;
+  player.queueTarget = null;
+  playbackOwner = null;
+  activeTickStatus = null;
+  notifyPlaybackState();
+}
+
 /**
  * Reset player and chat
  */
 function reset() {
-  pause();
-
-  // If interactive mode is active, disable it
-  if (interactive.enabled) {
-    disableInteractiveMode();
-  }
-
-  const player = state.get('player');
-  player.queue = [];
-  player.cursor = 0;
-  playbackTarget = null;
-  playbackOwner = null;
+  if (interactive.enabled) disableInteractiveMode();
+  clearPlaybackQueue();
 
   state.clearActive();
   state.clearMessages();
   clearChat();
   syncHeader();
-  notifyPlaybackState();
 }
 
 /**
@@ -197,7 +192,7 @@ function loadScript() {
   const player = state.get('player');
 
   {
-    player.script = scriptBox ? scriptBox.value : player.script;
+    if (scriptBox) state.set('player.script', scriptBox.value, true);
     const parseResult = parseScriptDetailed(player.script || '');
     player.queue = parseResult.events;
     player.lastParseIssues = parseResult.issues;
@@ -214,17 +209,16 @@ function loadScript() {
 
   player.cursor = 0;
   player.paused = true;
-  playbackTarget = currentTarget();
+  player.queueTarget = currentTarget();
   playbackOwner = player;
   activeTickStatus = null;
 
-  state.clearActive();
-  state.clearMessages();
-  clearChat();
-  syncHeader();
-
-  // Senaryodaki tüm kişileri otomatik aktive et
-  if (player.queue && player.queue.length) {
+  // Senaryosu olmayan eski bir sohbette önizleme mevcut geçmişi silmesin.
+  if (player.queue.length) {
+    state.clearActive();
+    state.clearMessages();
+    clearChat();
+    syncHeader();
     const allPeople = new Set();
     for (const event of player.queue) {
       if (event.who && !state.isSelf(event.who)) {
@@ -275,7 +269,7 @@ function step() {
 }
 
 function canResumeTarget() {
-  if (playbackOwner === state.get('player') && playbackTarget === currentTarget()) return true;
+  if (playbackOwner === state.get('player') && playbackOwner.queueTarget === currentTarget()) return true;
   showError('Devam etmek için önce oynatılan sohbete dönün veya Önizlemeyi Oynat ile bu sohbeti başlatın.');
   return false;
 }
@@ -302,7 +296,7 @@ function play() {
   const tick = () => {
     player.playTimer = null;
     if (player.paused || generation !== playbackGeneration) return;
-    if (player !== state.get('player') || playbackTarget !== currentTarget()) {
+    if (player !== state.get('player') || player.queueTarget !== currentTarget()) {
       pause();
       return;
     }

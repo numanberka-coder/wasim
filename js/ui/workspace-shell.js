@@ -33,6 +33,55 @@ function makeButton(item) {
   return button;
 }
 
+/** Aynı düğmeleri taşı. Düzenleyici ve oynatıcı olayları bir kez bağlanır. */
+export function initConversationDock() {
+  const panel = document.getElementById('script');
+  const add = document.getElementById('mobileScriptAddBtn');
+  const controls = document.getElementById('normalPlayerControls');
+  if (!panel || !add || !controls || panel.querySelector('.conversation-dock')) return;
+  const dock = document.createElement('div');
+  dock.className = 'conversation-dock';
+  dock.setAttribute('role', 'group');
+  dock.setAttribute('aria-label', 'Mesaj ve oynatma');
+  dock.dataset.html2canvasIgnore = 'true';
+  for (const [id, icon, label] of [
+    ['playBtn', 'play', 'Önizlemeyi Oynat'],
+    ['resetBtn', 'reset', 'Baştan Oynat'],
+  ]) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    button.className = 'secondary';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.innerHTML = `<span class="workspace-icon" aria-hidden="true">${MENU_ICON_SVG[icon]}</span>`;
+    if (id === 'playBtn') button.append('Oynat');
+  }
+  dock.append(add, controls);
+  panel.append(dock);
+  // En alttaki kartın açılır menüsü sabit düğmelerin arkasında kalmasın.
+  panel.addEventListener('toggle', (event) => {
+    if (event.target.matches('.conversation-card-menu[open]')) {
+      event.target.querySelector('.conversation-card-options')?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, true);
+}
+
+function showRecordingTip(top) {
+  const key = 'wa_sim_recording_tip_seen';
+  try { if (localStorage.getItem(key)) return; } catch { /* Depolama kapalı olabilir. */ }
+  const tip = document.createElement('span');
+  tip.className = 'workspace-record-tip';
+  tip.textContent = 'Çıkış için saate çift dokun';
+  top.append(tip);
+  function markSeen(event) {
+    if (!event.detail.active) return;
+    tip.remove();
+    document.removeEventListener('recording:change', markSeen);
+    try { localStorage.setItem(key, '1'); } catch { /* Bu oturumda bir kez göstermek yeterli. */ }
+  }
+  document.addEventListener('recording:change', markSeen);
+}
+
 /** Mount outside .phone: never part of the exported image. Existing nodes retain their listeners. */
 export function initWorkspaceShell() {
   if (document.querySelector('[data-workspace-shell]')) return;
@@ -56,6 +105,7 @@ export function initWorkspaceShell() {
   actions.setAttribute('aria-label', 'Proje ve çıktı');
   actions.append(...WORKSPACE_ACTIONS.map(makeButton));
   top.append(actions);
+  showRecordingTip(top);
   const bottom = document.createElement('nav');
   bottom.className = 'workspace-workbar';
   bottom.setAttribute('aria-label', 'Çalışma bölümleri');
