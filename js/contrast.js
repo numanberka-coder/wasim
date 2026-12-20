@@ -1,3 +1,5 @@
+import { THEME_DEFAULTS } from './config.js';
+
 export function normalizeHex(value) {
   const hex = String(value).trim().replace(/^#/, '').toLowerCase();
   if (/^[a-f0-9]{3}$/.test(hex)) return '#' + [...hex].map(c => c + c).join('');
@@ -18,8 +20,15 @@ export function contrastRatio(a, b) {
   return (Math.max(l, r) + 0.05) / (Math.min(l, r) + 0.05);
 }
 
+export function statusBackground(settings) {
+  const defaults = THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark;
+  return normalizeHex(settings.statusBarColor) || defaults.statusBarColor;
+}
+
 export function statusInk(settings) {
-  const background = normalizeHex(settings.statusBarColor) || normalizeHex(settings.headerColor) || '#1f2c33';
-  return normalizeHex(settings.statusBarTextColor) ||
-    (contrastRatio(background, '#000000') > contrastRatio(background, '#ffffff') ? '#000000' : '#ffffff');
+  const custom = normalizeHex(settings.statusBarTextColor);
+  if (custom) return custom;
+  const background = normalizeHex(settings.statusBarColor);
+  if (!background) return (THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark).statusBarTextColor;
+  return contrastRatio(background, '#000000') > contrastRatio(background, '#ffffff') ? '#000000' : '#ffffff';
 }

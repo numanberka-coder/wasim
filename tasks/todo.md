@@ -1,3 +1,10 @@
+## Durum çubuğu paleti
+
+- [x] Açık ve koyu tema renklerini durum çubuğuna ve örneğe uygula.
+- [x] Elle seçilen renkleri, sıfırlamayı ve tema geçişlerini doğrula.
+
+Doğrulama: 482 test geçti. Chromium’da 320, 390 ve 1280 px genişlikte iki tema için önizleme, saat ve Wi-Fi renkleri doğrulandı.
+
 ## Telefon üst çubuğu
 
 - [x] Sinyal, Wi-Fi ve pil ölçülerini tüm önizlemelerde eşle.

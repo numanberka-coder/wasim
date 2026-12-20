@@ -57,7 +57,6 @@ function resolveColors(settings) {
     // Açık temanın yarı saydam beyaz simgesi, yerel renk seçicide beyaz ile temsil edilir.
     colors[key] = normalizeHex(settings[key]) || normalizeHex(defaults[key]) || '#ffffff';
   }
-  colors.statusBarColor = normalizeHex(settings.statusBarColor) || colors.headerColor;
   colors.statusBarTextColor = statusInk(settings);
   return colors;
 }

@@ -1,4 +1,4 @@
-import { statusInk } from '../contrast.js';
+import { statusBackground, statusInk } from '../contrast.js';
 import { state } from '../state.js';
 import { THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
 import { parseScript } from '../features/script-parser.js';
@@ -100,7 +100,7 @@ export function refreshSample(settings = state.get('settings')) {
     width: settings.bubbleSize + '%', padding: Math.max(4, settings.bubblePaddingY - 4) + 'px',
     'padding-bottom': Math.max(6, settings.bubblePaddingY - 2) + 'px',
     wallpaper: preset === 'custom-color' ? settings.wallpaperColor : wallpaper.background,
-    status: settings.statusBarColor || settings.headerColor || defaults.headerColor,
+    status: statusBackground(settings),
     height: settings.statusBarHeight + 'px', size: settings.statusBarFontSize + 'px',
     scale: settings.statusBarIconScale,
     ink: statusInk(settings),

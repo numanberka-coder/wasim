@@ -4,6 +4,8 @@
 
 export const THEME_DEFAULTS = {
   dark: {
+    statusBarColor: '#0c1013',
+    statusBarTextColor: '#e5e9eb',
     headerColor: '#1f2c33',
     headerTextColor: '#e9edef',
     headerIconColor: '#aebac1',
@@ -13,6 +15,8 @@ export const THEME_DEFAULTS = {
     wallpaperPreset: 'default',
   },
   light: {
+    statusBarColor: '#ffffff',
+    statusBarTextColor: '#3d3d3d',
     headerColor: '#008069',
     headerTextColor: '#ffffff',
     headerIconColor: 'rgba(255, 255, 255, 0.92)',

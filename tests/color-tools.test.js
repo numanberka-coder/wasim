@@ -55,7 +55,7 @@ describe('Görünüm renk araçları', () => {
     state.set('settings.bubbleOutColor', null);
     expect(find('.color-hex').value).toBe('#D4F5E2');
     state.set('settings.headerColor', '#8899aa');
-    expect(find('#statusBarColorInput').value).toBe('#8899aa');
+    expect(find('#statusBarColorInput').value).toBe('#ffffff');
   });
 
   it('retains the last five different colors and applies a swatch to the native input', () => {

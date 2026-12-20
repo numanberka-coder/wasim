@@ -78,6 +78,27 @@ describe('Görünüm ve senaryo araçları', () => {
     expect(state.get('settings.tickStatus')).toBe('sent');
     expect(state.get('player.script')).toContain('İkinci');
   });
+  it('uses the theme status palette and preserves explicit overrides until reset', () => {
+    const check = (bg, ink) => {
+      const phone = find('.stage .phone').style;
+      const sample = el('taskAppearanceSample').style;
+      expect(phone.getPropertyValue('--wa-status-bar-color')).toBe(bg);
+      expect(phone.getPropertyValue('--status-ink')).toBe(ink);
+      expect(sample.getPropertyValue('--sample-status')).toBe(bg);
+      expect(sample.getPropertyValue('--sample-ink')).toBe(ink);
+      expect(el('statusBarColorInput').value).toBe(bg);
+      expect(el('statusBarTextColorInput').value).toBe(ink);
+    };
+    el('themeLightBtn').click();
+    check('#ffffff', '#3d3d3d');
+    change('statusBarColorInput', '#123456');
+    change('statusBarTextColorInput', '#abcdef');
+    el('themeDarkBtn').click();
+    check('#123456', '#abcdef');
+    el('resetStatusBarColorBtn').click();
+    check('#0c1013', '#e5e9eb');
+  });
+
   it('shares status icons and follows the background unless text color is pinned', () => {
     const phone = find('.stage .phone');
     const ink = () => phone.style.getPropertyValue('--status-ink');

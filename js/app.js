@@ -30,7 +30,7 @@ import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/hist
 
 // Phone Modules
 import { syncHeader, applyTheme, setTheme, setHeaderColor, setHeaderTextColor, setHeaderIconColor, setBubbleOutColor, setBubbleInColor, resetBubbleColors, setGroupPhotoData, clearGroupPhoto } from './phone/header.js';
-import { updateStatusBar, applyBatterySettings, applyStatusBarColor, applyStatusBarLayout, initStatusBar, setStatusTime, setOperatorName, setBatteryPercent, setBatteryHealth, setBatteryVisible, setStatusBarHeight, setStatusBarFontSize, setStatusBarIconScale, setStatusBarColor } from './phone/statusbar.js';
+import { updateStatusBar, applyBatterySettings, applyStatusBarLayout, initStatusBar, setStatusTime, setOperatorName, setBatteryPercent, setBatteryHealth, setBatteryVisible, setStatusBarHeight, setStatusBarFontSize, setStatusBarIconScale, setStatusBarColor } from './phone/statusbar.js';
 import { initPhoneShell, showPhoneChatDetail, stopPhoneMotion } from './phone/app-shell.js';
 import { initMessageEditor } from './phone/message-editor.js';
 import { applyWallpaper, setWallpaperPreset, setWallpaperColor, setWallpaperImage, clearWallpaper } from './phone/wallpaper.js';
@@ -358,7 +358,6 @@ function populateAppearance(settings) {
   setTextContent('statusBarFontSizeValue', `${sbFont}px`);
   setInputValue('statusBarIconScaleControl', sbIcon);
   setTextContent('statusBarIconScaleValue', `${Number(sbIcon).toFixed(2).replace(/\.?0+$/, '')}x`);
-  setInputValue('statusBarColorInput', settings.statusBarColor || settings.headerColor || THEME_DEFAULTS.dark.headerColor);
 
 }
 
@@ -373,7 +372,6 @@ function renderAppearance() {
   updateStatusBar();
   applyBatterySettings();
   applyStatusBarLayout();
-  applyStatusBarColor(settings.statusBarColor);
   document.querySelector('.phone .status-operator').textContent = settings.operatorName || 'Turkcell';
 }
 
@@ -646,10 +644,8 @@ function bindEventHandlers() {
   });
 
   bindClick('resetStatusBarColorBtn', () => {
-    setStatusBarColor(null);
-    const settings = state.get('settings');
-    setInputValue('statusBarColorInput', settings.headerColor || THEME_DEFAULTS.dark.headerColor);
-    showToast('Durum çubuğu header rengine döndü', 'success');
+    state.set('settings', { ...state.get('settings'), statusBarColor: null, statusBarTextColor: null });
+    showToast('Durum çubuğu tema renklerine döndü', 'success');
   });
 
   // === MESSAGE TIMES ===
