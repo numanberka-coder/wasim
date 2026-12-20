@@ -32,17 +32,13 @@ body.theme-light #settings.studio {
 #settings.studio .task-sample-phone button { width: 100%; justify-content: flex-start; text-align: left; gap: 9px; }
 #settings.studio .task-sample-phone button:hover { filter: brightness(1.09); }
 #settings.studio .task-sample-phone .studio-status {
-  font: 600 var(--sample-size) Roboto,sans-serif; padding: 0 15px; color: #fff;
+  font: 600 var(--sample-size) Roboto,sans-serif; padding: 0 15px; color: var(--sample-ink);
   background: var(--sample-status); min-height: var(--sample-height);
 }
-.studio-icons { display: flex; gap: 9px; align-items: center; margin-left: auto; flex-shrink: 0; }
-.studio-signal { width: 14px; height: 10px; transform: scale(var(--sample-scale)); background: repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px); clip-path: polygon(0 78%,100% 0,100% 100%,0 100%); }
-.studio-power { display: flex; gap: 5px; align-items: center; }
-.studio-power::after {
-  content: ''; width: 16px; height: 7px; border: 1px solid; padding: 1px; border-radius: 3px;
-  background: linear-gradient(to right,var(--power-fill,currentColor) var(--sample-level),transparent 0) content-box;
-}
-.studio-power.low { --power-fill: #ff665b; }
+.studio-status .status-right { --status-bar-icon-scale: var(--sample-scale); padding-right: 0; }
+#settings.studio #autoStatusInk { margin-top: 8px; }
+#settings.studio #autoStatusInk[aria-pressed=true] { background: var(--studio-tint); color: var(--studio-accent); }
+#settings.studio #autoStatusInk[aria-pressed=true]::before { content: '✓ '; }
 .studio-operator, .studio-title, .phone .status-operator { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone .status-left { width: auto; min-width: 0; gap: 8px; }
 .phone .status-operator { max-width: 22vw; }

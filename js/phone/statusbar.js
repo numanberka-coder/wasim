@@ -3,6 +3,7 @@
    ======================================== */
 
 import { $, $one, nowTime, clamp, Logger } from '../utils.js';
+import { statusInk } from '../contrast.js';
 import { state } from '../state.js';
 
 
@@ -46,8 +47,8 @@ export function clearStatusTime() {
 export function applyBatterySettings() {
   const settings = state.get('settings');
   const phoneEl = $one('.phone');
-  const batteryContainer = $one('.battery');
-  const batteryFill = $one('.battery-fill');
+  const batteryContainer = phoneEl?.querySelector('.battery');
+  const batteryFill = phoneEl?.querySelector('.battery-fill');
   const batteryLabel = $('batteryPercent');
 
   const percent = clamp(settings.batteryPercent, 0, 100);
@@ -202,6 +203,14 @@ export function setOperatorName(name) {
  * Initialize status bar
  */
 export function initStatusBar() {
+  const syncInk = path => {
+    if (path && path !== 'settings' && !['settings.statusBarTextColor', 'settings.statusBarColor', 'settings.headerColor'].includes(path)) return;
+    const settings = state.get('settings');
+    $one('.phone')?.style.setProperty('--status-ink', statusInk(settings));
+    $('autoStatusInk')?.setAttribute('aria-pressed', String(!settings.statusBarTextColor));
+  };
+  state.subscribe(syncInk);
+  syncInk();
   updateStatusBar();
   applyBatterySettings();
   applyStatusBarLayout();

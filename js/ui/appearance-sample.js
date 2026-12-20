@@ -1,3 +1,4 @@
+import { statusInk } from '../contrast.js';
 import { state } from '../state.js';
 import { THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
 import { parseScript } from '../features/script-parser.js';
@@ -24,7 +25,6 @@ export function createAppearanceSample(appearance, onPreview) {
     <div class="task-sample-phone">
       <button type="button" class="studio-status" data-part="phone" aria-label="Saat ve pil ayarları">
         <span class="task-sample-clock"></span><span class="studio-operator"></span>
-        <span class="studio-icons"><span class="studio-signal"></span><span class="studio-power"></span></span>
       </button>
       <button type="button" class="task-sample-header" data-part="header" aria-label="Başlık renklerini düzenle">
         <span class="studio-avatar"></span><span class="studio-title"><span></span><small></small></span><span class="studio-more" aria-hidden="true">⋮</span>
@@ -37,6 +37,9 @@ export function createAppearanceSample(appearance, onPreview) {
     </div>
     <div class="studio-nav" role="group" aria-label="Görünüm araçları">${sections.map(([key, name, icon]) =>
       `<button type="button" data-part="${key}" aria-controls="studio-${key}">${icon}${name}</button>`).join('')}</div>`;
+  const iconsRow = document.querySelector('.phone .status-right').cloneNode(true);
+  iconsRow.querySelector('#batteryPercent').removeAttribute('id');
+  sample.querySelector('.studio-status').append(iconsRow);
   appearance.prepend(sample);
   sample.querySelector('#taskFullPreview').addEventListener('click', () => onPreview?.());
 }
@@ -100,7 +103,7 @@ export function refreshSample(settings = state.get('settings')) {
     status: settings.statusBarColor || settings.headerColor || defaults.headerColor,
     height: settings.statusBarHeight + 'px', size: settings.statusBarFontSize + 'px',
     scale: settings.statusBarIconScale,
-    level: Math.round(settings.batteryPercent * settings.batteryHealth / 100) + '%',
+    ink: statusInk(settings),
   };
   for (const [key, value] of Object.entries(values)) style.setProperty('--sample-' + key, value);
   const chat = sample.querySelector('.task-sample-chat');
@@ -111,10 +114,12 @@ export function refreshSample(settings = state.get('settings')) {
   else chat.style.removeProperty('background-image');
   sample.querySelector('.task-sample-clock').textContent = settings.statusTimeOverride || nowTime();
   sample.querySelector('.studio-operator').textContent = settings.operatorName || 'Turkcell';
-  const power = sample.querySelector('.studio-power');
-  power.textContent = settings.batteryPercent + '%';
-  power.hidden = !settings.batteryVisible;
-  power.classList.toggle('low', parseInt(values.level, 10) <= 20);
+  const battery = sample.querySelector('.battery');
+  const level = Math.round(settings.batteryPercent * settings.batteryHealth / 100);
+  battery.querySelector('span').textContent = settings.batteryPercent + '%';
+  battery.hidden = !settings.batteryVisible;
+  battery.classList.toggle('low', level <= 20);
+  battery.querySelector('.battery-fill').style.setProperty('--battery-level', level / 100);
   const subtitle = sample.querySelector('.studio-title small');
   subtitle.textContent = settings.showMembers ? memberNames() : state.get('group.subtitle') || '';
   updateSampleText(sample);
