@@ -92,3 +92,6 @@
 
 ## Üst çubuk
 - Küçük örnek ve telefon aynı simgeleri kullanmalı. Ölçek uçlarında üç simgenin boyutunu ve aralarındaki boşluğu, siyah ve beyaz zeminde yazı kontrastını doğrula.
+
+## Durum çubuğu renkleri
+- Varsayılan durum çubuğu paletini sohbet başlığından bağımsız tut. Tema geçişinde özel renkleri koru ve iki önizlemeyi birlikte doğrula.

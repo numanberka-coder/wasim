@@ -3,7 +3,7 @@
    ======================================== */
 
 import { $, $one, nowTime, clamp, Logger } from '../utils.js';
-import { statusInk } from '../contrast.js';
+import { statusBackground, statusInk } from '../contrast.js';
 import { state } from '../state.js';
 
 
@@ -169,25 +169,10 @@ export function setStatusBarIconScale(scale) {
 }
 
 /**
- * Apply status bar background color.
- * null/boş = header rengini takip et (CSS fallback devreye girer).
- */
-export function applyStatusBarColor(color) {
-  const phoneEl = $one('.phone');
-  if (!phoneEl) return;
-  if (color) {
-    phoneEl.style.setProperty('--wa-status-bar-color', color);
-  } else {
-    phoneEl.style.removeProperty('--wa-status-bar-color');
-  }
-}
-
-/**
  * Set status bar background color — updates state + applies
  */
 export function setStatusBarColor(color) {
   state.set('settings.statusBarColor', color || null);
-  applyStatusBarColor(color);
 }
 
 /**
@@ -203,18 +188,19 @@ export function setOperatorName(name) {
  * Initialize status bar
  */
 export function initStatusBar() {
-  const syncInk = path => {
-    if (path && path !== 'settings' && !['settings.statusBarTextColor', 'settings.statusBarColor', 'settings.headerColor'].includes(path)) return;
+  const syncPalette = path => {
+    if (path && path !== 'settings' && !['settings.statusBarTextColor', 'settings.statusBarColor', 'settings.theme'].includes(path)) return;
     const settings = state.get('settings');
-    $one('.phone')?.style.setProperty('--status-ink', statusInk(settings));
+    const style = $one('.phone')?.style;
+    style?.setProperty('--wa-status-bar-color', statusBackground(settings));
+    style?.setProperty('--status-ink', statusInk(settings));
     $('autoStatusInk')?.setAttribute('aria-pressed', String(!settings.statusBarTextColor));
   };
-  state.subscribe(syncInk);
-  syncInk();
+  state.subscribe(syncPalette);
+  syncPalette();
   updateStatusBar();
   applyBatterySettings();
   applyStatusBarLayout();
-  applyStatusBarColor(state.get('settings.statusBarColor'));
   startTimeUpdates();
 
   // Restore operator name from state
