@@ -64,7 +64,7 @@ body.theme-light .workspace-preview-controls span { color: #51646e; }
   .phone-keyboard-open .workspace-app .app-container { padding: 0; }
   .phone-keyboard-open .workspace-app .workspace-topbar,
   .phone-keyboard-open .workspace-app .workspace-workbar,
-  .phone-keyboard-open .workspace-app .workspace-empty-hint { display: none; }
+  .phone-keyboard-open .workspace-app .workspace-empty-hint { display: none !important; }
   .workspace-app .phone .chat-input { flex-shrink: 0; }
   .workspace-app .phone .chat-body { min-height: 0; }
   .workspace-app .phone .composer-input { font-size: max(16px, var(--chat-font-size)); }
@@ -114,4 +114,119 @@ body.theme-light .workspace-record-tip { color: #415d69; }
 @media (min-width: 981px) {
   /* Telefon önizlemesi pencereden uzunsa, sayfa kayarken editör yerinde kalır. */
   .workspace-app .panel-left { position: sticky; top: var(--workspace-top); }
+}
+
+/* Compact editor chrome: one row of 44px controls, distinct from the phone.
+   The full local-save label remains in the live region; only failures need space. */
+.project-save-indicator { display: none; }
+@media (max-width: 980px) {
+  .workspace-app:has(#projectSaveStatus) {
+    --workspace-top: calc(48px + env(safe-area-inset-top, 0px));
+    --workspace-bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+  }
+  .workspace-app:has(#projectSaveStatus[data-save-state="error"]) {
+    --workspace-top: calc(74px + env(safe-area-inset-top, 0px));
+  }
+  .workspace-app:has(#projectSaveStatus):has(.workspace-preview-controls:not([hidden])) {
+    --workspace-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+  .workspace-app { --editor-chrome-bg: #253244; --editor-chrome-border: #54647a; }
+  body.theme-light.workspace-app { --editor-chrome-bg: #e7edf4; --editor-chrome-border: #a8bbcf; }
+  .workspace-topbar:has(#projectSaveStatus),
+  .workspace-topbar:has(#projectSaveStatus):has(.workspace-record-tip) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    grid-template-rows: 44px;
+    align-items: center;
+    align-content: center;
+    justify-content: stretch;
+    gap: 0 4px;
+    padding: env(safe-area-inset-top, 0px) 6px 0;
+    background: var(--editor-chrome-bg);
+    border-color: var(--editor-chrome-border);
+  }
+  .workspace-topbar:has(.workspace-record-tip) nav,
+  .workspace-topbar nav { grid-area: 1 / 1; gap: 3px; min-width: 0; }
+  .workspace-topbar nav button {
+    flex: 0 1 auto;
+    min-width: 44px;
+    padding: 4px 7px;
+    gap: 5px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .workspace-topbar nav [data-workspace-action="output"] { flex: 1; max-width: 148px; }
+  .workspace-topbar nav [data-workspace-action="record"] { margin-left: auto; }
+  .workspace-topbar:has(.workspace-record-tip) .project-save-status,
+  .workspace-topbar .project-save-status {
+    grid-area: 1 / 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+  }
+  .project-save-status .project-save-label,
+  .workspace-record-tip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    margin: 0;
+  }
+  .project-save-indicator {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    color: #d8e3f1;
+    border: 1px solid #6e8097;
+    border-radius: 50%;
+    font-size: 14px;
+    line-height: 1;
+  }
+  .project-save-status[data-save-state="idle"] .project-save-indicator::before { content: '·'; }
+  .project-save-status[data-save-state="saving"] .project-save-indicator::before { content: '…'; }
+  .project-save-status[data-save-state="saved"] .project-save-indicator { color: #9de1bf; }
+  .project-save-status[data-save-state="saved"] .project-save-indicator::before { content: '✓'; }
+  .workspace-topbar:has(#projectSaveStatus[data-save-state="error"]) { grid-template-rows: 44px 26px; }
+  .workspace-topbar:has(.workspace-record-tip) [data-save-state="error"],
+  .workspace-topbar #projectSaveStatus[data-save-state="error"] {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-content: start;
+    color: #ffc4c4;
+    font-size: 12px;
+  }
+  .project-save-status[data-save-state="error"] .project-save-indicator { display: none; }
+  .project-save-status[data-save-state="error"] .project-save-label {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    white-space: normal;
+  }
+  .workspace-workbar {
+    flex-wrap: nowrap;
+    padding-inline: 5px;
+    background: var(--editor-chrome-bg);
+    border-color: var(--editor-chrome-border);
+  }
+  .workspace-workbar:has(.workspace-preview-controls:not([hidden])) { flex-wrap: wrap; }
+  .workspace-preview-controls { flex-basis: 100%; }
+  .workspace-workbar > button { min-width: 0; padding: 3px 5px; gap: 5px; font-size: 13px; }
+  .workspace-workbar button[aria-current="page"] { background: #3a526d; color: #e4f1ff; }
+  body.theme-light .workspace-topbar, body.theme-light .workspace-workbar {
+    background: #e7edf4;
+    border-color: #a8bbcf;
+  }
+  body.theme-light .workspace-workbar button[aria-current="page"] { color: #194664; background: #c9daeb; }
+  body.theme-light .project-save-indicator { color: #3f5269; border-color: #8298b0; }
+  body.theme-light .project-save-status[data-save-state="saved"] .project-save-indicator { color: #14633f; }
+  body.theme-light .workspace-topbar #projectSaveStatus[data-save-state="error"] { color: #9c2635; }
+}
+@media (max-width: 355px) {
+  .workspace-topbar nav [data-workspace-action="help"] > span:last-child { display: none; }
+  .workspace-topbar nav button { padding-inline: 5px; gap: 4px; }
 }

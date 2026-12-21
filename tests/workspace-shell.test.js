@@ -25,6 +25,8 @@ describe('Faz 60 preview workspace', () => {
     expect([...nav.querySelectorAll('button')].map(b => b.textContent)).toEqual(WORKSPACE_SECTIONS.map(s => s.label));
     expect(document.querySelector('.phone').contains(nav)).toBe(false);
     expect(document.querySelector('.workspace-topbar').closest('.phone')).toBeNull();
+    const help = document.querySelector('[data-workspace-action="help"]');
+    expect(help.getAttribute('aria-label')).toBe('Yardım');
     expect(document.querySelector('#headerMenuBtn').getAttribute('aria-disabled')).toBe('true');
     expect(document.querySelectorAll('[data-workspace-shell]')).toHaveLength(1);
     initWorkspaceShell();

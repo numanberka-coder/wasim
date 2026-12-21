@@ -30,7 +30,10 @@ describe('Faz 63 truthful feedback and migration', () => {
     storage.save();
     expect(document.getElementById('projectSaveStatus').textContent).toContain('Kaydediliyor');
     vi.advanceTimersByTime(1100);
-    expect(document.getElementById('projectSaveStatus').textContent).toBe('Bu cihazda kaydedildi');
+    const status = document.getElementById('projectSaveStatus');
+    expect(status.textContent).toBe('Bu cihazda kaydedildi');
+    expect(status.title).toBe('Bu cihazda kaydedildi');
+    expect(status.querySelector('.project-save-indicator').getAttribute('aria-hidden')).toBe('true');
     expect(document.querySelector('.phone').contains(document.getElementById('projectSaveStatus'))).toBe(false);
   });
   it('shows actionable persistent error instead of claiming saved', () => {
@@ -38,6 +41,7 @@ describe('Faz 63 truthful feedback and migration', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('quota', 'QuotaExceededError'); });
     storage.saveNow();
     expect(document.getElementById('projectSaveStatus').textContent).toContain('Kaydedilemedi');
+    expect(document.getElementById('projectSaveStatus').querySelector('.project-save-label').textContent).toContain('Kaydedilemedi');
     expect(document.getElementById('projectSaveError').hidden).toBe(false);
     expect(document.getElementById('projectSaveError').textContent).toContain('Proje Dosyasını İndir');
   });

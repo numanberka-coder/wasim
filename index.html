@@ -296,12 +296,11 @@
             <div class="mobile-script-flow-head">
               <div>
                 <h3 id="mobileScriptFlowTitle">Mesaj Akışı</h3>
-                <p id="mobileScriptFlowSummary" class="hint" role="status" aria-live="polite">Senaryo hazırlanıyor…</p>
+                <p class="hint mobile-script-flow-meta"><span id="mobileScriptFlowSummary" role="status" aria-live="polite">Senaryo hazırlanıyor…</span><span id="mobileScriptPlaybackStatus" class="mobile-script-playback-status" role="status" aria-live="polite"></span></p>
               </div>
               <button id="mobileScriptReorderBtn" type="button" class="secondary btn-sm" aria-pressed="false">Sırala</button>
             </div>
 
-            <div id="mobileScriptPlaybackStatus" class="mobile-script-playback-status" role="status" aria-live="polite">Oynatmaya hazır</div>
             <div id="mobileScriptList" class="mobile-script-list"></div>
 
             <div id="mobileScriptComposer" class="mobile-script-composer" hidden>
@@ -335,7 +334,7 @@
               <div class="guide-section">
                 <div class="guide-title">Temel Kullanım</div>
                 <div class="guide-text">
-                  Her satır bir mesaj veya komuttur. <strong>Kişi: Mesaj</strong> formatında yazın, ardından <strong>Yükle → Oynat</strong> basın.
+                  Konuşma bölümündeki <strong>Mesaj Ekle</strong> ile kart oluşturabilir veya Gelişmiş metin düzenleyicide <strong>Kişi: Mesaj</strong> biçiminde yazabilirsin. <strong>Oynat</strong> güncel konuşmayı doğrudan önizler.
                 </div>
               </div>
 
@@ -1003,7 +1002,7 @@ Destek: Bunu anlayamadım 🤔"></textarea>
                 <p class="hint">Basit mod yeni kullanıcılar için sadeleştirilmiş ekran gösterir.</p>
               </div>
               <div class="form-row">
-                <button id="reopenOnboardingBtn" type="button" class="secondary"><span class="ui-icon" data-ui-icon="book"></span>Rehberi Tekrar Göster</button>
+                <button id="reopenOnboardingBtn" type="button" class="secondary"><span class="ui-icon" data-ui-icon="book"></span>Adım Adım Rehberi Aç</button>
               </div>
               <ul class="onboarding-progress" aria-label="Başlangıç görevleri" aria-live="polite">
                 <li id="goalPlayChip"><span>İlk mesajı oynat</span><span class="goal-status">Bekliyor</span></li>
@@ -1310,18 +1309,27 @@ Destek: Bunu anlayamadım 🤔"></textarea>
         </div>
 
         <div class="scenario-composer-tools" data-html2canvas-ignore="true" role="group" aria-label="Konuşma düzenleme araçları">
-          <label for="composerMode">Yazma modu</label>
-          <select id="composerMode" aria-label="Yazma modu">
-            <option value="scenario">Senaryoya ekle</option>
-            <option value="live">Canlı deneme</option>
-          </select>
-          <label for="composerSender">Gönderen</label>
-          <select id="composerSender" aria-label="Mesajı gönderen kişi"><option value="Me">Me</option></select>
           <div class="speaker-palette" role="group" aria-label="Son kullanılan konuşmacılar">
             <div id="recentSpeakers" class="recent-speakers"></div>
             <button type="button" id="searchSpeakers" class="speaker-search-toggle" aria-label="Kişi ara" aria-expanded="false" aria-controls="speakerSearchPanel"><span>Ara</span></button>
-            <button type="button" id="composerUndo" class="speaker-history" aria-label="Sohbet değişikliğini geri al" title="Geri al" disabled>↶</button>
-            <button type="button" id="composerRedo" class="speaker-history" aria-label="Sohbet değişikliğini yinele" title="Yinele" disabled>↷</button>
+            <button type="button" id="composerMore" class="speaker-more" aria-label="Yazma araçları" aria-expanded="false" aria-controls="composerOptions" title="Yazma araçları"><span aria-hidden="true">⋯</span></button>
+          </div>
+          <div id="composerOptions" class="composer-options" role="group" aria-label="Yazma araçları">
+            <div class="composer-option">
+              <label for="composerMode">Yazma modu</label>
+              <select id="composerMode" aria-label="Yazma modu">
+                <option value="scenario">Senaryoya ekle</option>
+                <option value="live">Canlı deneme</option>
+              </select>
+            </div>
+            <div class="composer-option">
+              <label for="composerSender">Gönderen</label>
+              <select id="composerSender" aria-label="Mesajı gönderen kişi"><option value="Me">Me</option></select>
+            </div>
+            <div class="composer-history">
+              <button type="button" id="composerUndo" class="speaker-history" aria-label="Sohbet değişikliğini geri al" title="Geri al" disabled>↶</button>
+              <button type="button" id="composerRedo" class="speaker-history" aria-label="Sohbet değişikliğini yinele" title="Yinele" disabled>↷</button>
+            </div>
           </div>
           <div id="speakerSearchPanel" class="speaker-search-panel" hidden>
             <div class="speaker-search-field"><input type="search" id="speakerSearchInput" placeholder="Konuşmacı ara" aria-label="Konuşmacı ara" autocomplete="off"><button type="button" id="closeSpeakerSearch" aria-label="Kişi aramasını kapat">✕</button></div>
@@ -1399,8 +1407,8 @@ Destek: Bunu anlayamadım 🤔"></textarea>
   <div id="onboardingOverlay" class="onboarding-overlay" aria-hidden="true">
     <div class="onboarding-card" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle" aria-describedby="onboardingDesc" tabindex="-1">
       <div class="onboarding-step">Adım <span id="onboardingStepNo">1</span>/3</div>
-      <h3 id="onboardingTitle">Hoş geldin 👋</h3>
-      <p id="onboardingDesc">Bu kısa rehber ile 1-2 dakikada ilk senaryonu çalıştırabilirsin.</p>
+      <h3 id="onboardingTitle">Kişilerini hazırla</h3>
+      <p id="onboardingDesc">Kişiler bölümünden konuşacak kişileri ekle. Telefon ekranına dönüp düzenlemek istediğin sohbeti aç.</p>
       <div class="onboarding-goals">
         <div class="goal-item" id="goalPlayItem">▶️ İlk mesajı oynat</div>
         <div class="goal-item" id="goalShotItem">📸 İlk ekran görüntüsünü al</div>

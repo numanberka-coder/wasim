@@ -60,6 +60,29 @@ describe('full application workspace composition', () => {
     }
   });
 
+  it('opens the optional first-use guide from Help and describes the current controls', () => {
+    document.querySelector('[data-workspace-action="help"]').click();
+    byId('settingsHelpAccordion').open = true;
+    const trigger = byId('reopenOnboardingBtn');
+    trigger.focus();
+    trigger.click();
+    const overlay = byId('onboardingOverlay');
+    const next = byId('onboardingNextBtn');
+    expect(overlay.classList.contains('open')).toBe(true);
+    expect(byId('onboardingDesc').textContent).toContain('Kişiler');
+    expect(document.activeElement).toBe(next);
+    next.click();
+    expect(byId('onboardingDesc').textContent).toContain('Senaryoya ekle');
+    expect(byId('onboardingDesc').textContent).toContain('Canlı deneme');
+    next.click();
+    expect(byId('onboardingDesc').textContent).toContain('Çıktı Al');
+    expect(byId('onboardingDesc').textContent).toContain('Proje Dosyasını İndir');
+    next.click();
+    expect(overlay.classList.contains('open')).toBe(false);
+    expect(overlay.getAttribute('aria-hidden')).toBe('true');
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('reflects actual debounced persistence results in the project bar', () => {
     state.set('player.script', 'Me: Kalıcı düzenleme');
     expect(byId('projectSaveStatus').dataset.saveState).toBe('saving');

@@ -17,7 +17,7 @@ export const WORKSPACE_SECTIONS = Object.freeze([
 export const WORKSPACE_ACTIONS = Object.freeze([
   { key: 'project', target: 'project', label: 'Proje', icon: 'save' },
   { key: 'output', label: 'Çıktı Al', icon: 'camera' },
-  { key: 'help', target: 'help', label: 'Yardım', icon: 'scenario' },
+  { key: 'help', target: 'help', label: 'Yardım', icon: 'help' },
   { key: 'record', label: 'Tam ekran', icon: 'fullscreen' },
 ]);
 export const ADVANCED_SECTIONS = Object.freeze({
@@ -43,6 +43,7 @@ export const MENU_ICON_SVG = Object.freeze({
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7-11-7Z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7V5Zm6 0h4v14h-4V5Z"/></svg>',
   reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7v6h6M5.2 17A8 8 0 1 0 6 6.7L4 9"/></svg>',
+  help: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.1a2.8 2.8 0 0 1 5.6.2c0 2-2.8 2.4-2.8 4.5M12 17h.01" stroke-linecap="round"/></svg>',
   camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3v12H4V7Zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/></svg>',
   save: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5V4Zm4 0v6h6V4M8 16h8"/></svg>',
   load: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10m0 0 4-4m-4 4-4-4M5 18h14"/></svg>',

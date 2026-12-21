@@ -83,6 +83,7 @@ function isPlayerPlaying() {
 }
 
 function notifyPlaybackState() {
+  $('chatBody')?.closest('.phone')?.classList.toggle('scenario-preview-playing', running);
   state.notify('player.playback');
 }
 

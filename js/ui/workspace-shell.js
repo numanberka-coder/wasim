@@ -23,8 +23,9 @@ function makeButton(item) {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.workspaceAction = item.key;
+  button.setAttribute('aria-label', item.label);
+  button.title = item.label;
   if (item.key === 'record') {
-    button.setAttribute('aria-label', item.label);
     button.title = 'Tam ekran kayıt görünümü. Çıkmak için üstteki saate çift dokunun veya Esc tuşuna basın.';
   }
   if (item.target) button.setAttribute('aria-controls', item.target);
