@@ -675,6 +675,7 @@ function buildMessageRow(msg) {
   const row = document.createElement('div');
   row.className = `msg-row ${isMe ? 'out' : 'in'}`;
   row.dataset.msgId = String(msg.id);
+  if (msg.scriptLineId) row.dataset.scriptLineId = msg.scriptLineId;
   row.dataset.time = msg.time || '';
 
   if (group.isFirst) row.classList.add('group-first');
@@ -740,12 +741,13 @@ function buildMessageRow(msg) {
 /**
  * Add a new message
  */
-function addMessage({ speaker, text, replyTo = null, time = null, kind = null, src = null, durationSec = null, tickStatus = null } = {}) {
+function addMessage({ speaker, text, replyTo = null, time = null, kind = null, src = null, durationSec = null, tickStatus = null, scriptLineId = null } = {}) {
   const chatBody = $('chatBody');
   if (!chatBody) return null;
 
   const msg = {
     speaker,
+    ...(scriptLineId ? { scriptLineId } : {}),
     text: String(text || ''),
     replyTo,
     time: time || getNextMessageTime(),

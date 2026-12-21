@@ -155,6 +155,7 @@ Veli: `;
         type: EventType.TYPING,
         who: 'Ali',
         ms: 800,
+        scriptLineId: state.getScenario().ids[1],
       });
       expect(result.summary).toMatchObject({
         eventCount: 3,

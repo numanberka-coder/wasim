@@ -986,6 +986,7 @@ async function renderPhoneCanvas() {
   // Geçici olarak ölçeği sıfırla — export temiz olsun
   const currentScale = phone.style.transform;
   phone.style.transform = 'none';
+  phone.classList.add('exporting');
   try {
     return await html2canvas(phone, {
       backgroundColor: null,
@@ -996,6 +997,7 @@ async function renderPhoneCanvas() {
     });
   } finally {
     phone.style.transform = currentScale;
+    phone.classList.remove('exporting');
   }
 }
 

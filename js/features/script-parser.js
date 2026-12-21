@@ -406,7 +406,7 @@ export function parseScript(text) {
 /**
  * Parse script text and return line-level issues with safe events.
  */
-export function parseScriptDetailed(text) {
+export function parseScriptDetailed(text, lineIds = null) {
   if (!text || typeof text !== 'string') {
     return buildDetailedResult([], [], 0);
   }
@@ -437,7 +437,7 @@ export function parseScriptDetailed(text) {
 
     const event = overrideEvent || parseLine(trimmed);
     if (event) {
-      events.push(event);
+      events.push(lineIds?.[index] ? { ...event, scriptLineId: lineIds[index] } : event);
     }
   });
 

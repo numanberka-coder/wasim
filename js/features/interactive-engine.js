@@ -438,6 +438,7 @@ function enableInteractiveMode(sourceText) {
 
   // Update UI
   updateInteractiveModeUI(true);
+  state.notify('interactive.mode');
 
   // List loaded triggers
   const triggerCount = blocks.reduce((n, b) => n + (b.isDefault ? 0 : b.triggers.length), 0);
@@ -462,6 +463,7 @@ function disableInteractiveMode({ silent = false } = {}) {
   interactive.lastMatch = null;
 
   updateInteractiveModeUI(false);
+  state.notify('interactive.mode');
   if (!silent) showSuccess('İnteraktif mod kapatıldı.');
   Logger.info('🎮 Interactive mode disabled');
 }

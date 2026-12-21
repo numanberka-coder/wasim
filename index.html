@@ -633,7 +633,7 @@ Destek: Bunu anlayamadım 🤔"></textarea>
                 <option value="Me">Me</option>
               </select>
             </div>
-            <p class="hint">Aşağıdaki mesaj kutusunu kullanarak manuel mesaj gönderebilirsiniz.</p>
+            <p class="hint">Telefonun yazma modundan canlı deneme veya senaryoya ekleme seçebilirsiniz.</p>
           </div>
         </details>
 
@@ -1309,6 +1309,15 @@ Destek: Bunu anlayamadım 🤔"></textarea>
           <div class="day-divider"><span id="dayDivider">Bugün</span></div>
         </div>
 
+        <div class="scenario-composer-tools" data-html2canvas-ignore="true" role="group" aria-label="Konuşma düzenleme araçları">
+          <label for="composerMode">Yazma modu</label>
+          <select id="composerMode" aria-label="Yazma modu">
+            <option value="scenario">Senaryoya ekle</option>
+            <option value="live">Canlı deneme</option>
+          </select>
+          <label for="composerSender">Gönderen</label>
+          <select id="composerSender" aria-label="Mesajı gönderen kişi"><option value="Me">Me</option></select>
+        </div>
         <!-- Chat Input -->
         <div class="chat-input">
           <div class="composer-pill">

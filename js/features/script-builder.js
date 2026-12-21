@@ -11,8 +11,9 @@ import { showSuccess, showError } from '../ui/toast.js';
 import { SyntaxHighlight } from '../ui/highlight.js';
 import { tokenizeCommand, validateScript } from './script-parser.js';
 import { loadScript, play, isPlayerPlaying } from './player.js';
-import { runUndoable, undoLast, redoLast, getHistoryStatus, clearHistory } from './history.js';
+import { undoLast, redoLast, getHistoryStatus, clearHistory } from './history.js';
 import { switchTab } from '../ui/tabs.js';
+import { commitScript, appendScenarioLine, textMessageLine, quoteToken, quoteForce } from './scenario-edit.js';
 
 let unsubscribeScript = null;
 let editingSource = null;
@@ -128,17 +129,6 @@ function setupInteractiveDemo() {
    LINE GENERATION (16 tip) — parametre bazlı
    ======================================== */
 
-function quoteToken(s) {
-  const v = String(s ?? '').trim();
-  if (!v) return '';
-  if (/[\s"]/.test(v)) return '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
-  return v;
-}
-
-function quoteForce(s) {
-  return '"' + String(s ?? '').trim().replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
-}
-
 /**
  * Verilen tip ve değerlerden senaryo satırı üretir.
  * @param {string} type - Mesaj tipi (message, reply, photo, vb.)
@@ -154,7 +144,7 @@ function buildLineFromValues(type, values) {
       const text = v('text');
       if (!text) return null;
       const who = v('who') || state.get('selfName') || 'Me';
-      return `${who}: ${text}`;
+      return textMessageLine(who, text);
     }
     case 'reply': {
       const text = v('text');
@@ -258,32 +248,10 @@ function setupGroupBuilderList() {
   $('scenarioHint')?.addEventListener('click', () => switchTab('script'));
 }
 
-/** Every editor operation commits the canonical script; there is no staging list. */
-function commitScript(value, message = 'Konuşma güncellendi') {
-  const before = state.get('player.script') || '';
-  if (before === value) return;
-  runUndoable({
-    message,
-    silent: true,
-    capture: () => state.get('player.script') || '',
-    restore: value => setScriptText(value),
-    action: () => setScriptText(value),
-  });
-  const status = $('conversationEditStatus');
-  if (status) status.textContent = message;
-}
-
 function addLine(raw) {
-  if (!String(raw || '').trim()) return;
-  const existing = state.get('player.script') || '';
-  const lines = getPhysicalScriptLines(existing);
-  if (insertAfterIndex !== null && insertAfterIndex >= 0 && insertAfterIndex < lines.length) {
-    lines.splice(insertAfterIndex + 1, 0, raw);
-    commitScript(lines.join('\n'), 'Mesaj konuşmaya eklendi');
-  } else {
-    commitScript(existing + (existing && !existing.endsWith('\n') ? '\n' : '') + raw, 'Mesaj konuşmaya eklendi');
-  }
-  insertAfterIndex = null;
+  const added = appendScenarioLine(raw, insertAfterIndex);
+  if (added) insertAfterIndex = null;
+  return added;
 }
 
 /* ========================================
@@ -394,20 +362,6 @@ function parseSimpleMessage(raw = '') {
   const match = raw.match(/^([^:>]+):\s*(.*)$/);
   if (!match) return null;
   return { sender: match[1].trim(), message: match[2] };
-}
-
-function setScriptText(value, { focusLine = null } = {}) {
-  const box = $('scriptBox');
-  if (box && box.value !== value) box.value = value;
-  state.set('player.script', value);
-  if (box) {
-    const issues = validateScript(value);
-    SyntaxHighlight.setIssues('scriptBox', issues);
-    renderValidationPanel(issues, $('scriptValidation'));
-    box.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  renderMobileScriptFlow();
-  if (focusLine !== null) focusScriptLine(focusLine);
 }
 
 function focusScriptLine(lineNumber) {
@@ -627,15 +581,17 @@ function saveMobileScriptMessage() {
   else {
     const lines = getPhysicalScriptLines(state.get('player.script') || '');
     lines[mobileScriptEditingLine] = raw;
-    commitScript(lines.join('\n'), 'Mesaj güncellendi');
+    commitScript(lines.join('\n'), 'Mesaj güncellendi', state.getScenario().ids);
   }
   closeMobileScriptComposer();
 }
 
 function deleteMobileScriptLine(line) {
   const lines = getPhysicalScriptLines(state.get('player.script') || '');
+  const { ids } = state.getScenario();
   lines.splice(line.sourceIndex, 1);
-  commitScript(lines.join('\n'), 'Mesaj silindi');
+  ids.splice(line.sourceIndex, 1);
+  commitScript(lines.join('\n'), 'Mesaj silindi', ids);
 }
 
 function moveMobileScriptLine(line, offset) {
@@ -645,7 +601,9 @@ function moveMobileScriptLine(line, offset) {
   if (!target) return;
   const lines = getPhysicalScriptLines(state.get('player.script') || '');
   [lines[line.sourceIndex], lines[target.sourceIndex]] = [lines[target.sourceIndex], lines[line.sourceIndex]];
-  commitScript(lines.join('\n'), 'Mesaj sırası değiştirildi');
+  const { ids } = state.getScenario();
+  [ids[line.sourceIndex], ids[target.sourceIndex]] = [ids[target.sourceIndex], ids[line.sourceIndex]];
+  commitScript(lines.join('\n'), 'Mesaj sırası değiştirildi', ids);
   $('mobileScriptList')?.querySelector('[data-source-index="' + target.sourceIndex + '"] button')?.focus();
 }
 
@@ -654,7 +612,7 @@ function createMobileScriptCard(line, issue) {
   const editable = parseEditableLine(line.raw);
   const card = createElement('article', {
     className: 'mobile-script-card' + (issue ? ' has-' + issue.severity : ''),
-    dataset: { sourceIndex: String(line.sourceIndex) },
+    dataset: { sourceIndex: String(line.sourceIndex), scriptLineId: line.id },
   });
   const head = createElement('div', { className: 'mobile-script-card-head' });
   if (issue) head.appendChild(createElement('span', { className: 'mobile-script-issue-label ' + issue.severity }, [
@@ -722,7 +680,8 @@ function renderMobileScriptFlow() {
   const summary = $('mobileScriptFlowSummary');
   const box = $('scriptBox');
   if (!list || !summary || !box) return;
-  const lines = getVisibleScriptLines(state.get('player.script') || '');
+  const { text, ids } = state.getScenario();
+  const lines = getVisibleScriptLines(text).map(line => ({ ...line, id: ids[line.sourceIndex] }));
   const issueByLine = new Map(validateScript(box.value).map((issue) => [issue.line, issue]));
   list.replaceChildren(...lines.map((line) => createMobileScriptCard(line, issueByLine.get(line.lineNumber))));
   if (!lines.length) {
