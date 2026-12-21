@@ -36,9 +36,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 65. **Efor** — Orta.
 
-- [ ] Mesaj kutusunun üstüne son kullanılan kişileri yerleştir. Aktif konuşmacıyı ad ve seçim işaretiyle göster. Kalabalık gruplarda isimle arama sun.
-- [ ] Mevcut basılı tutma menüsünden metni, göndereni ve saati değiştir. Yanıt ve emoji tepkisini hedef mesaja bağla. Klavye ve menüyle aynı işlemleri erişilebilir kıl.
-- [ ] Düzenleme, silme ve sıralamayı geri alma geçmişine bağla. Yanıtın hedefi silinirse kullanıcıya sonucu göster.
+- [x] Mesaj kutusunun üstüne son kullanılan kişileri yerleştir. Aktif konuşmacıyı ad ve seçim işaretiyle göster. Kalabalık gruplarda isimle arama sun.
+- [x] Mevcut basılı tutma menüsünden metni, göndereni ve saati değiştir. Yanıt ve emoji tepkisini hedef mesaja bağla. Klavye ve menüyle aynı işlemleri erişilebilir kıl.
+- [x] Düzenleme, silme ve sıralamayı geri alma geçmişine bağla. Yanıtın hedefi silinirse kullanıcıya sonucu göster.
 
 **Kabul** — Aristoteles, Nietzsche ve Kant adına sırayla yaz. Kant’ın yanıtını Nietzsche’ye bağla. Araya mesaj ekleyip geri al. Yanıt ve tepki hâlâ doğru mesajı göstermeli. Yeni bir mesaj eklerken klavye kapanmamalı.
 

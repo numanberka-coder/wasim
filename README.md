@@ -2,8 +2,8 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-12-20
-Güncel çalışma: Faz 65 sohbetten senaryo yazma. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Son güncelleme: 2026-12-21
+Güncel çalışma: Faz 66 sohbetten mesaj düzenleme. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -14,7 +14,7 @@ Güncel çalışma: Faz 65 sohbetten senaryo yazma. Doğrulama sonuçları ve a�
 
 ## Yeni çalışma akışı
 
-Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** ile gönderilen mesaj, etkin sohbetin senaryosuna kaydolur. Gönderen seçilebilir; ses ve yerel görsel mesajları da senaryo komutlarına dönüştürülür. **Canlı deneme** geçici mesajlar için ayrı çalışır. Yalnız canlı geçmiş içeren eski sohbetler mevcut geçmişin kaybolmaması için canlı modda açılır. Balonda doğrudan kalıcı düzenleme Faz 66 kapsamındadır.
+Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** ile gönderilen mesaj, etkin sohbetin senaryosuna kaydolur. Gönderen seçilebilir; ses ve yerel görsel mesajları da senaryo komutlarına dönüştürülür. **Canlı deneme** geçici mesajlar için ayrı çalışır. Yalnız canlı geçmiş içeren eski sohbetler mevcut geçmişin kaybolmaması için canlı modda açılır. Mesaj kutusunun üstündeki son kullanılan konuşmacılardan veya Ara ile bir kişi seçin. Senaryo balonuna basılı tutarak (klavyede Enter veya Space) göndereni, metni, saati ve tepkiyi düzenleyebilir; yanıtlayabilir, silebilir veya taşıyabilirsiniz. Yanıt ve tepki hedefleri satır kimliğiyle korunur; geri alma/yineleme düğmeleri ortak senaryo geçmişine bağlıdır.
 
 1. **Kişiler** bölümünde kişileri ekleyin ve kendinizi “Ben” olarak seçin.
 2. **Konuşma → Mesaj Ekle** ile göndereni ve metni seçin. Kartlar doğrudan ortak konuşmayı değiştirir; ayrı aktarım adımı yoktur. Diğer mesaj türleri formdan, metin düzenleyici ve interaktif araçlar yerel **Gelişmiş** alanlarından açılır.

@@ -456,6 +456,7 @@ function refreshManualSenderOptions() {
   const composerSender = $('composerSender');
   if (composerSender) fill(composerSender, manualEl?.value || fallback);
   if (mediaEl) fill(mediaEl, mediaEl.value || (manualEl?.value || fallback));
+  if (composerSender) document.dispatchEvent(new Event('composer:senders'));
 }
 
 /**

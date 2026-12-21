@@ -263,10 +263,10 @@ function setupValidation() {
   if (!scriptBox) return;
   const validationBox = $('scriptValidation');
   const run = () => {
-    const issues = validateScript(scriptBox.value || '');
+    if (state.get('player.script') !== (scriptBox.value || '')) state.set('player.script', scriptBox.value || '');
+    const issues = validateScript(scriptBox.value || '', state.getScenario().ids);
     SyntaxHighlight.setIssues('scriptBox', issues);
     renderValidationPanel(issues, validationBox);
-    if (state.get('player.script') !== (scriptBox.value || '')) state.set('player.script', scriptBox.value || '');
   };
   scriptBox.addEventListener('input', run);
   run();
@@ -682,7 +682,7 @@ function renderMobileScriptFlow() {
   if (!list || !summary || !box) return;
   const { text, ids } = state.getScenario();
   const lines = getVisibleScriptLines(text).map(line => ({ ...line, id: ids[line.sourceIndex] }));
-  const issueByLine = new Map(validateScript(box.value).map((issue) => [issue.line, issue]));
+  const issueByLine = new Map(validateScript(box.value, ids).map((issue) => [issue.line, issue]));
   list.replaceChildren(...lines.map((line) => createMobileScriptCard(line, issueByLine.get(line.lineNumber))));
   if (!lines.length) {
     list.appendChild(createElement('div', { className: 'mobile-script-empty' }, ['Henüz mesaj yok. İlk mesajı ekleyin.']));
@@ -750,7 +750,7 @@ function setupMobileScriptFlow() {
     if (!path || changed || path === 'player.script') {
       const next = state.get('player.script') || '';
       if (box.value !== next) box.value = next;
-      const issues = validateScript(next);
+      const issues = validateScript(next, state.getScenario().ids);
       SyntaxHighlight.setIssues('scriptBox', issues);
       renderValidationPanel(issues, $('scriptValidation'));
       renderMobileScriptFlow();

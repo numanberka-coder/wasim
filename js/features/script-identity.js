@@ -46,3 +46,54 @@ export function reconcileLineIds(before, after, ids) {
   if (missing.length === replaced.length) missing.forEach((i, j) => { result[i] = oldIds[replaced[j]]; });
   return normalizeLineIds(after, result);
 }
+
+// Kimlikler metindeki alıntı ve tepki hedeflerinde kullanılabilir.
+export const messageReference = id => '@msg/' + id;
+export const referenceId = value => String(value || '').match(/^@msg\/([a-zA-Z0-9_-]{1,100})$/)?.[1] || null;
+export function normalizeMessageTime(value) {
+  const match = String(value || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+  return match ? match[1].padStart(2, '0') + ':' + match[2] : null;
+}
+export function normalizeLineTimes(ids, times) {
+  const result = {};
+  if (!times || typeof times !== 'object') return result;
+  for (const id of ids || []) {
+    if (!Object.hasOwn(times, id)) continue;
+    const value = normalizeMessageTime(times[id]);
+    if (value) Object.defineProperty(result, id, { value, enumerable: true, configurable: true, writable: true });
+  }
+  return result;
+}
+
+export function resolveMessageTarget(key, all, excludeId = null) {
+  if (!key) return null;
+  const stableId = referenceId(key);
+  if (stableId) return all.find(m => m.scriptLineId === stableId && m.id !== excludeId) || null;
+
+  const idMatch = key.match(/^#?(\d+)$/);
+  if (idMatch) {
+    const idNum = Number(idMatch[1]);
+    return all.find(m => Number(m.id) === idNum) || null;
+  }
+
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i];
+    if (excludeId != null && m?.id === excludeId) continue;
+    if (String(m?.text || '').trim() === key) return m;
+  }
+
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i];
+    if (excludeId != null && m?.id === excludeId) continue;
+    if (String(m?.text || '').includes(key)) return m;
+  }
+
+  const keyLower = key.toLowerCase();
+  for (let i = all.length - 1; i >= 0; i--) {
+    const m = all[i];
+    if (excludeId != null && m?.id === excludeId) continue;
+    if (String(m?.speaker || '').toLowerCase() === keyLower) return m;
+  }
+
+  return null;
+}

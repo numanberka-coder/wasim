@@ -4,7 +4,7 @@
 
 import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS } from './config.js';
 import { deepClone, nowTime } from './utils.js';
-import { normalizeLineIds, reconcileLineIds } from './features/script-identity.js';
+import { normalizeLineIds, reconcileLineIds, normalizeLineTimes } from './features/script-identity.js';
 
 const DEFAULT_CONVERSATION_ID = 'default';
 
@@ -93,6 +93,7 @@ function createDefaultConversation(group = {}, messages = [], messageSeq = 0) {
     id: DEFAULT_CONVERSATION_ID,
     script: '',
     scriptLineIds: normalizeLineIds('', []),
+    scriptLineTimes: {},
     interactiveScript: '',
     title: cleanText(group.title, DEFAULT_STATE.groupTitle),
     subtitle: cleanText(group.subtitle, DEFAULT_STATE.groupSubtitle),
@@ -111,11 +112,13 @@ function normalizeConversation(item, fallback) {
     : deepClone(base.messages);
   const fallbackSeq = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), -1) + 1;
 
+  const scriptLineIds = typeof item?.script === 'string' ? normalizeLineIds(item.script, item.scriptLineIds) : (Array.isArray(item?.scriptLineIds) ? item.scriptLineIds.slice() : []);
   return {
     id: cleanText(item?.id, base.id || DEFAULT_CONVERSATION_ID),
     script: typeof item?.script === 'string' ? item.script : '',
     // Aktif metin eski JSON'larda player.script altında saklanır.
-    scriptLineIds: typeof item?.script === 'string' ? normalizeLineIds(item.script, item.scriptLineIds) : (Array.isArray(item?.scriptLineIds) ? item.scriptLineIds.slice() : []),
+    scriptLineIds,
+    scriptLineTimes: normalizeLineTimes(scriptLineIds, item?.scriptLineTimes),
     interactiveScript: typeof item?.interactiveScript === 'string' ? item.interactiveScript : '',
     title: hasOwn('title') ? String(item.title ?? '').trim() : cleanText(base.title, DEFAULT_STATE.groupTitle),
     subtitle: hasOwn('subtitle') ? String(item.subtitle ?? '').trim() : cleanText(base.subtitle, DEFAULT_STATE.groupSubtitle),
@@ -403,18 +406,19 @@ export class StateManager {
 
   getScenario() {
     const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
-    return { text: this.data.player.script || '', ids: [...(active?.scriptLineIds || [])] };
+    return { text: this.data.player.script || '', ids: [...(active?.scriptLineIds || [])], times: { ...(active?.scriptLineTimes || {}) } };
   }
 
-  setScenario(text, ids = null, silent = false) {
+  setScenario(text, ids = null, silent = false, times = null, detail = null) {
     const value = String(text ?? '');
     const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
     if (active) {
       active.scriptLineIds = ids ? normalizeLineIds(value, ids) : reconcileLineIds(active.script, value, active.scriptLineIds);
+      active.scriptLineTimes = normalizeLineTimes(active.scriptLineIds, times ?? active.scriptLineTimes);
       active.script = value;
     }
     this.data.player.script = value;
-    if (!silent) this.notify('player.script');
+    if (!silent) this.notify('player.script', detail);
   }
 
   ensureConversations() {
@@ -662,7 +666,7 @@ export class StateManager {
       this.data.messageSeq
     );
     if (shouldMirrorLegacyConversation(this.data.conversations)) {
-      const ids = this.data.conversations.items[0].scriptLineIds;
+      const { scriptLineIds: ids, scriptLineTimes: times } = this.data.conversations.items[0];
       this.data.conversations.items[0] = createDefaultConversation(
         this.data.group,
         this.data.messages,
@@ -670,6 +674,7 @@ export class StateManager {
       );
       this.data.conversations.items[0].script = this.data.player.script;
       this.data.conversations.items[0].scriptLineIds = ids;
+      this.data.conversations.items[0].scriptLineTimes = times;
       this.data.conversations.items[0].interactiveScript = this.data.player.interactiveScript;
     }
     this.data.phoneShellContent = normalizePhoneShellContent(this.data.phoneShellContent);
@@ -742,6 +747,7 @@ export class StateManager {
     const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
     if (typeof data.player?.script === 'string') active.script = data.player.script;
     active.scriptLineIds = normalizeLineIds(active.script, active.scriptLineIds);
+    active.scriptLineTimes = normalizeLineTimes(active.scriptLineIds, active.scriptLineTimes);
     this.applyConversationToLegacy(active);
     this.data.phoneShellContent = normalizePhoneShellContent(data.phoneShellContent);
 

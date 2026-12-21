@@ -3,6 +3,7 @@
    ======================================== */
 
 import { Logger } from '../utils.js';
+import { referenceId, normalizeMessageTime } from './script-identity.js';
 
 /**
  * Event types
@@ -406,7 +407,7 @@ export function parseScript(text) {
 /**
  * Parse script text and return line-level issues with safe events.
  */
-export function parseScriptDetailed(text, lineIds = null) {
+export function parseScriptDetailed(text, lineIds = null, lineTimes = null) {
   if (!text || typeof text !== 'string') {
     return buildDetailedResult([], [], 0);
   }
@@ -437,10 +438,26 @@ export function parseScriptDetailed(text, lineIds = null) {
 
     const event = overrideEvent || parseLine(trimmed);
     if (event) {
-      events.push(lineIds?.[index] ? { ...event, scriptLineId: lineIds[index] } : event);
+      const id = lineIds?.[index];
+      const time = event.type === EventType.MESSAGE && id ? normalizeMessageTime(lineTimes?.[id]) : null;
+      events.push(id ? { ...event, scriptLineId: id, ...(time ? { time } : {}) } : event);
     }
   });
 
+  if (lineIds) {
+    const messages = new Set(events.filter(e => e.type === EventType.MESSAGE).map(e => e.scriptLineId));
+    const seen = new Set();
+    for (const event of events) {
+      const target = referenceId(event.type === EventType.REACTION ? event.target : event.replyTo);
+      if (target && (!messages.has(target) || !seen.has(target))) {
+        const i = lineIds.indexOf(event.scriptLineId);
+        issues.push(createIssue({ line: i + 1, raw: lines[i], code: 'missing_message_target',
+          severity: 'warning', message: messages.has(target) ? 'Hedef mesaj bu olaydan sonra geliyor.' : 'Hedef mesaj silinmiş veya bulunamadı.',
+          suggestion: 'Hedef mesajı önceye taşıyın veya yanıtı/tepkiyi düzenleyin.' }));
+      }
+      if (event.type === EventType.MESSAGE) seen.add(event.scriptLineId);
+    }
+  }
   return buildDetailedResult(events, issues, lines.length);
 }
 
@@ -713,8 +730,8 @@ export function parseLine(line) {
 /**
  * Validate script and return errors
  */
-export function validateScript(text) {
-  return parseScriptDetailed(text).issues;
+export function validateScript(text, ids = null) {
+  return parseScriptDetailed(text, ids).issues;
 }
 
 /**

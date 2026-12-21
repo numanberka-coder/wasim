@@ -1822,3 +1822,12 @@ label {
 .empty-state-cta {
   font-size: var(--font-size-base);
 }
+
+.msg-edit-operations { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.msg-edit-operations button { flex: 1 1 auto; min-height: 44px; }
+.msg-edit-reaction { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.msg-edit-reaction label { grid-column: 1 / -1; }
+.msg-edit-reaction button { grid-column: 1 / -1; min-height: 44px; }
+.msg-edit-error { color: var(--danger, #e36161); font-size: 13px; }
+.msg-edit-form .msg-reaction-person,
+.msg-edit-form .msg-reaction-emoji { width: 100%; min-width: 0; }

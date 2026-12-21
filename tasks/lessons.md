@@ -1,5 +1,9 @@
 # Lessons Learned
 
+## 21 Aralık — Faz başlatma isteği
+- Faz planı zaten onaylanmışsa “başla” isteğiyle uygulama, test ve yayın adımlarına geç; yalnızca planı kullanıcıya yeniden anlatma.
+- Kalıcı satır kimliğini yeniden yükleme testlerine de taşı. Yanıtın alıntı metni hedef metniyle aynı olabileceğinden metin eşlemesi yerine satır kimliğini doğrula.
+
 ## 1 Ekim — Modal düzenleyici de klavye kabulüne dahil
 - Telefon mesaj satırı ve Konuşma formu düzeltmesi, balonun “Mesajı Düzenle” modalını kapsamaz. Native klavye açıkken modal eylemleri de görünür olmalı; yalnız klavyesiz screenshot yeterli değildir.
 - İç içe yüzeyleri ayrı doğrula: modal gövdesi kaydırılabilir, başlık ve eylemler görünür alanın içinde sabit kalmalı. Pencereyi küçültme yerine layout viewport sabitken VisualViewport resize/pan testini kullan.
