@@ -4,7 +4,7 @@
 
 İlk hedef, Felsefe Grubu’nda üç farklı kişi adına mesaj yazıp bir cevabı düzeltebilmek ve konuşmayı aynı sırayla yeniden oynatmak. Kullanıcı bu sırada sohbeti terk etmek zorunda kalmamalı.
 
-Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağıdaki kutular geliştirme kapsamını gösteriyor. Uygulama henüz başlamadı.
+Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağıdaki kutular geliştirme kapsamını gösteriyor. Faz 65 uygulandı; kalan fazların geliştirme görevleri açık.
 
 ## Teslim sırası
 
@@ -24,11 +24,13 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — Mevcut projelerden bir test kümesi. **Efor** — Büyük.
 
-- [ ] Normal senaryoda telefonun mesaj kutusundan gönderilen metni kart düzenleyicinin kullandığı aynı işlemle etkin sohbetin senaryosuna ekle. Önizlemedeki balonu bu kayıttan üret.
-- [ ] Canlı denemeyi açıkça seçilebilir tut. İnteraktif yanıtlar ve oynatıcıdan gelen olaylar senaryoya tekrar yazılmasın.
-- [ ] Mesajları düzenleme ve sıralama boyunca tanıyacak sabit kimlikler kullan. Mevcut metin söz dizimini, özel komutları ve eski JSON projelerini koru.
+- [x] Normal senaryoda telefonun mesaj kutusundan gönderilen metni kart düzenleyicinin kullandığı aynı işlemle etkin sohbetin senaryosuna ekle. Önizlemedeki balonu bu kayıttan üret.
+- [x] Canlı denemeyi açıkça seçilebilir tut. İnteraktif yanıtlar ve oynatıcıdan gelen olaylar senaryoya tekrar yazılmasın.
+- [x] Mesajları düzenleme ve sıralama boyunca tanıyacak sabit kimlikler kullan. Mevcut metin söz dizimini, özel komutları ve eski JSON projelerini koru.
 
 **Kabul** — A sohbetinde yazılan üç mesaj B’ye taşmaz. Kaydet, yeniden aç ve iki kez oynat. Senaryoda tam üç yeni satır kalır. Canlı denemede yazılan dördüncü mesaj senaryoya eklenmez.
+
+**Doğrulama** — 488 test, PWA ve taşınabilir derleme geçti. Dört tarayıcı görünümünde gönderme, canlı deneme ve yeniden yükleme kontrol edildi. Fiziksel cihaz doğrulaması ayrıca yapılabilir.
 
 ### Faz 66 — Sohbet ekranında konuşmacı seç ve düzenle
 

@@ -4,6 +4,7 @@
 
 import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS } from './config.js';
 import { deepClone, nowTime } from './utils.js';
+import { normalizeLineIds, reconcileLineIds } from './features/script-identity.js';
 
 const DEFAULT_CONVERSATION_ID = 'default';
 
@@ -70,6 +71,7 @@ function normalizeMessage(message, index = 0, baseTime = nowTime()) {
   return {
     id: typeof message?.id === 'number' ? message.id : index,
     speaker: message?.speaker || '?',
+    ...(typeof message?.scriptLineId === 'string' ? { scriptLineId: message.scriptLineId } : {}),
     text: message?.text || '',
     replyTo: message?.replyTo || null,
     time: message?.time || baseTime,
@@ -90,6 +92,7 @@ function createDefaultConversation(group = {}, messages = [], messageSeq = 0) {
   return {
     id: DEFAULT_CONVERSATION_ID,
     script: '',
+    scriptLineIds: normalizeLineIds('', []),
     interactiveScript: '',
     title: cleanText(group.title, DEFAULT_STATE.groupTitle),
     subtitle: cleanText(group.subtitle, DEFAULT_STATE.groupSubtitle),
@@ -111,6 +114,8 @@ function normalizeConversation(item, fallback) {
   return {
     id: cleanText(item?.id, base.id || DEFAULT_CONVERSATION_ID),
     script: typeof item?.script === 'string' ? item.script : '',
+    // Aktif metin eski JSON'larda player.script altında saklanır.
+    scriptLineIds: typeof item?.script === 'string' ? normalizeLineIds(item.script, item.scriptLineIds) : (Array.isArray(item?.scriptLineIds) ? item.scriptLineIds.slice() : []),
     interactiveScript: typeof item?.interactiveScript === 'string' ? item.interactiveScript : '',
     title: hasOwn('title') ? String(item.title ?? '').trim() : cleanText(base.title, DEFAULT_STATE.groupTitle),
     subtitle: hasOwn('subtitle') ? String(item.subtitle ?? '').trim() : cleanText(base.subtitle, DEFAULT_STATE.groupSubtitle),
@@ -379,8 +384,12 @@ export class StateManager {
       if (!(key in obj)) obj[key] = {};
       return obj[key];
     }, this.data);
+    if (path === 'player.script') {
+      this.setScenario(value, null, silent);
+      return;
+    }
     target[last] = value;
-    if (path === 'player.script' || path === 'player.interactiveScript') {
+    if (path === 'player.interactiveScript') {
       // Her tuşta bütün mesajları yeniden normalleştirmeden aktif metni eşle.
       const { items, activeId } = this.data.conversations;
       const active = items.find(item => item.id === activeId);
@@ -390,6 +399,22 @@ export class StateManager {
       this.syncActiveConversationFromLegacy();
     }
     if (!silent) this.notify(path);
+  }
+
+  getScenario() {
+    const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
+    return { text: this.data.player.script || '', ids: [...(active?.scriptLineIds || [])] };
+  }
+
+  setScenario(text, ids = null, silent = false) {
+    const value = String(text ?? '');
+    const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
+    if (active) {
+      active.scriptLineIds = ids ? normalizeLineIds(value, ids) : reconcileLineIds(active.script, value, active.scriptLineIds);
+      active.script = value;
+    }
+    this.data.player.script = value;
+    if (!silent) this.notify('player.script');
   }
 
   ensureConversations() {
@@ -637,12 +662,14 @@ export class StateManager {
       this.data.messageSeq
     );
     if (shouldMirrorLegacyConversation(this.data.conversations)) {
+      const ids = this.data.conversations.items[0].scriptLineIds;
       this.data.conversations.items[0] = createDefaultConversation(
         this.data.group,
         this.data.messages,
         this.data.messageSeq
       );
       this.data.conversations.items[0].script = this.data.player.script;
+      this.data.conversations.items[0].scriptLineIds = ids;
       this.data.conversations.items[0].interactiveScript = this.data.player.interactiveScript;
     }
     this.data.phoneShellContent = normalizePhoneShellContent(this.data.phoneShellContent);
@@ -712,8 +739,9 @@ export class StateManager {
     );
     // Önceki sürümlerin ortak metnini sadece dosya açıldığında seçili
     // sohbete aktar. Diğer sohbetlerde eski metin kendiliğinden oynatılmasın.
-    const active = this.getActiveConversation();
+    const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
     if (typeof data.player?.script === 'string') active.script = data.player.script;
+    active.scriptLineIds = normalizeLineIds(active.script, active.scriptLineIds);
     this.applyConversationToLegacy(active);
     this.data.phoneShellContent = normalizePhoneShellContent(data.phoneShellContent);
 

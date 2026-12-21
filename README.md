@@ -3,7 +3,7 @@
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
 Son güncelleme: 2026-12-20
-Güncel çalışma: Faz 60–64 mobil kullanım kolaylığı. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Güncel çalışma: Faz 65 sohbetten senaryo yazma. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -13,6 +13,8 @@ Güncel çalışma: Faz 60–64 mobil kullanım kolaylığı. Doğrulama sonuçl
 - Her sohbet kendi normal ve interaktif senaryosunu tutar. Eski projelerin ortak senaryosu son seçili sohbetle açılır. Sohbet değişince geri alma geçmişi temizlenir. Kaydedilmemiş mesaj formları oturum boyunca kendi sohbetlerinde saklanır.
 
 ## Yeni çalışma akışı
+
+Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** ile gönderilen mesaj, etkin sohbetin senaryosuna kaydolur. Gönderen seçilebilir; ses ve yerel görsel mesajları da senaryo komutlarına dönüştürülür. **Canlı deneme** geçici mesajlar için ayrı çalışır. Yalnız canlı geçmiş içeren eski sohbetler mevcut geçmişin kaybolmaması için canlı modda açılır. Balonda doğrudan kalıcı düzenleme Faz 66 kapsamındadır.
 
 1. **Kişiler** bölümünde kişileri ekleyin ve kendinizi “Ben” olarak seçin.
 2. **Konuşma → Mesaj Ekle** ile göndereni ve metni seçin. Kartlar doğrudan ortak konuşmayı değiştirir; ayrı aktarım adımı yoktur. Diğer mesaj türleri formdan, metin düzenleyici ve interaktif araçlar yerel **Gelişmiş** alanlarından açılır.

@@ -11,12 +11,14 @@ import { addMessage, addSystemMessage, addTypingBubble, removeTypingBubble, clea
 import { renderPeopleList, refreshManualSenderOptions } from './people.js';
 import { syncHeader } from '../phone/header.js';
 import { interactive, disableInteractiveMode, handleInteractiveInput } from './interactive-engine.js';
+import { appendScenarioLine, textMessageLine, quoteToken, quoteForce } from './scenario-edit.js';
 
 // Aktif tik durumu — senaryo içinde @sent/@delivered/@read ile değişir
 let activeTickStatus = null;
 let playbackGeneration = 0;
 let playbackOwner = null;
 let running = false;
+let authorPreviewTarget = null;
 const pendingTimers = new Set();
 const typingRows = new Set();
 
@@ -51,12 +53,18 @@ function scheduleTyping(callback, delay, row = null) {
 // append its message to the newly selected conversation.
 state.subscribe(path => {
   if (path === 'player.playback') return;
+  if (!path || path === 'conversations' || path === 'conversations.activeId' || path === 'interactive.mode') {
+    authorPreviewTarget = null;
+    if (interactive.enabled || hasHistoryOnly()) setComposerMode('live');
+  }
   const removed = path === 'conversations' && playbackOwner && !playbackOwner.queueTarget;
   const edited = path === 'player.script' && playbackOwner?.queueTarget === currentTarget();
   if (!path || removed || edited) {
     // Düzenlenen, silinen veya yüklenen sohbette eski sıradan devam edilmez.
     clearPlaybackQueue();
-    return;
+  }
+  if (path === 'player.script' && authorPreviewTarget === currentTarget() && isAuthorMode()) {
+    renderAuthoredScenario();
   }
   if ((running || pendingTimers.size) &&
       playbackOwner &&
@@ -166,6 +174,7 @@ export function clearPlaybackQueue() {
  * Reset player and chat
  */
 function reset() {
+  authorPreviewTarget = null;
   if (interactive.enabled) disableInteractiveMode();
   clearPlaybackQueue();
 
@@ -179,6 +188,7 @@ function reset() {
  * Load script into player
  */
 function loadScript() {
+  authorPreviewTarget = null;
   pause();
 
   // If interactive mode is active, disable it
@@ -193,7 +203,7 @@ function loadScript() {
 
   {
     if (scriptBox) state.set('player.script', scriptBox.value, true);
-    const parseResult = parseScriptDetailed(player.script || '');
+    const parseResult = parseScriptDetailed(player.script || '', state.getScenario().ids);
     player.queue = parseResult.events;
     player.lastParseIssues = parseResult.issues;
     notifyScriptIssues(parseResult);
@@ -323,7 +333,7 @@ function play() {
 /**
  * Handle a single event
  */
-function handleEvent(event, onComplete = () => {}) {
+function handleEvent(event, onComplete = () => {}, immediate = false) {
   const player = state.get('player');
 
   switch (event.type) {
@@ -377,11 +387,12 @@ function handleEvent(event, onComplete = () => {}) {
       break;
 
     case EventType.TYPING:
-      handleTypingEvent(event, onComplete);
+      if (immediate) onComplete();
+      else handleTypingEvent(event, onComplete);
       break;
 
     case EventType.MESSAGE:
-      handleMessageEvent(event, onComplete);
+      handleMessageEvent(event, onComplete, immediate);
       break;
 
     default:
@@ -416,7 +427,7 @@ function handleTypingEvent(event, onComplete) {
 /**
  * Handle message event
  */
-function handleMessageEvent(event, onComplete) {
+function handleMessageEvent(event, onComplete, immediate = false) {
   const player = state.get('player');
   const who = event.who || '?';
   const isSelf = state.isSelf(who);
@@ -434,10 +445,13 @@ function handleMessageEvent(event, onComplete) {
       kind: event.kind,
       src: event.src,
       durationSec: event.durationSec,
-      tickStatus: activeTickStatus
+      tickStatus: activeTickStatus,
+      scriptLineId: event.scriptLineId
     });
     onComplete();
   };
+
+  if (immediate) { addMsg(); return; }
 
   // Gerçek WhatsApp'ta kendi typing göstergenizi görmezsiniz
   if (isSelf) {
@@ -453,8 +467,58 @@ function handleMessageEvent(event, onComplete) {
   scheduleTyping(addMsg, typingMs, row);
 }
 
+function hasHistoryOnly() {
+  return !state.get('player.script')?.trim() && state.get('messages')?.some(msg => !msg.scriptLineId);
+}
+
+function isAuthorMode() {
+  return $('composerMode')?.value === 'scenario' && !interactive.enabled &&
+    !document.body.classList.contains('recording-view');
+}
+
+function setComposerMode(mode) {
+  if ($('composerMode')) $('composerMode').value = mode;
+  if (mode === 'live') authorPreviewTarget = null;
+}
+
+// Aynı olay işleyicisi kullanılır; burada zamanlayıcılar kurulmaz ve
+// hiçbir olay senaryoya geri yazılmaz.
+function renderAuthoredScenario() {
+  clearPlaybackQueue();
+  const { text, ids } = state.getScenario();
+  const { events } = parseScriptDetailed(text, ids);
+  state.clearActive();
+  state.clearMessages();
+  clearChat();
+  for (const event of events) if (event.who && !state.isSelf(event.who)) state.addActive(event.who);
+  for (const event of events) handleEvent(event, () => {}, true);
+  activeTickStatus = null;
+  syncHeader();
+  refreshManualSenderOptions();
+  renderPeopleList();
+}
+
+function appendAuthoredLine(line, who) {
+  if (!line || /[\r\n]/.test(line)) { showError('Tek satırda geçerli bir mesaj yazın.'); return false; }
+  if (isPlayerPlaying()) { showToast('Senaryoya eklemek için önce oynatmayı duraklatın.'); return false; }
+  // Önceki canlı denemeyi sessizce senaryoya dönüştürme. Özellikle eski
+  // yalnız mesaj geçmişi olan projelerde kullanıcıya canlı modu bırak.
+  if (hasHistoryOnly()) {
+    showError('Bu sohbette yalnız canlı mesaj geçmişi var. Canlı denemeyi kullanın veya yeni sohbet açın.');
+    return false;
+  }
+  const events = parseScriptDetailed(state.get('player.script')).events;
+  const lastMembership = events.filter(e => e.who === who && [EventType.ADD, EventType.LEAVE].includes(e.type)).at(-1);
+  if (!state.isSelf(who) && lastMembership?.type === EventType.LEAVE) {
+    showError(who + ' gruptan ayrılmış. Önce katılma olayı ekleyin.');
+    return false;
+  }
+  authorPreviewTarget = currentTarget();
+  return appendScenarioLine(line);
+}
+
 /**
- * Send a live message from current sender
+ * Send a message from current sender
  */
 function sendLiveMessage() {
   const senderEl = $('manualSender');
@@ -476,6 +540,13 @@ function sendLiveMessage() {
     return;
   }
 
+  if (isAuthorMode()) {
+    if (!appendAuthoredLine(textMessageLine(who, text), who)) return;
+    inputEl.value = '';
+    updateMainActionButton();
+    inputEl.focus();
+    return;
+  }
   const isSelf = state.isSelf(who);
   if (!isSelf && !state.isActive(who)) {
     addSystemMessage(`${who} şu an grupta değil`);
@@ -533,6 +604,11 @@ function sendLiveVoiceMessage() {
   const who = senderEl?.value || state.get('selfName') || 'Me';
   const isSelf = state.isSelf(who);
 
+  if (isAuthorMode()) {
+    const duration = 5 + Math.floor(Math.random() * 19);
+    if (appendAuthoredLine('@voice ' + quoteToken(who) + ' ' + duration + 's', who)) inputEl?.focus();
+    return;
+  }
   if (!isSelf && !state.isActive(who)) {
     addSystemMessage(`${who} şu an grupta değil`);
     if (inputEl) inputEl.focus();
@@ -549,13 +625,14 @@ function sendLiveVoiceMessage() {
  * Send a media file (photo/gif) from current sender
  */
 async function sendLiveMediaFile(file) {
+  const target = currentTarget(), author = isAuthorMode(), wasInteractive = interactive.enabled;
   const senderEl = $('manualSender');
   const inputEl = $('liveInput');
 
   const who = senderEl?.value || state.get('selfName') || 'Me';
   const isSelf = state.isSelf(who);
 
-  if (!isSelf && !state.isActive(who)) {
+  if (!author && !isSelf && !state.isActive(who)) {
     addSystemMessage(`${who} şu an grupta değil`);
     if (inputEl) inputEl.focus();
     return;
@@ -575,15 +652,14 @@ async function sendLiveMediaFile(file) {
   }
 
   const dataUrl = await readFileAsDataURL(file);
+  if (target !== currentTarget() || author !== isAuthorMode() || wasInteractive !== interactive.enabled) { showToast('Sohbet veya yazma modu değişti. Dosyayı tekrar seçin.'); return; }
   const kind = file.type === 'image/gif' ? 'gif' : 'photo';
   const caption = (inputEl?.value || '').trim();
 
-  addMessage({
-    speaker: who,
-    kind,
-    src: dataUrl,
-    text: caption
-  });
+  if (author) {
+    const line = '@' + kind + ' ' + quoteToken(who) + ' ' + quoteForce(dataUrl) + (caption ? ' ' + quoteForce(caption) : '');
+    if (!appendAuthoredLine(line, who)) return;
+  } else addMessage({ speaker: who, kind, src: dataUrl, text: caption });
 
   if (inputEl) {
     inputEl.value = '';
@@ -601,6 +677,15 @@ function initPlayer() {
   const attachBtn = $('attachBtn');
   const cameraBtn = $('cameraBtn');
   const fileInput = $('composerFileInput');
+
+  const mode = $('composerMode');
+  if (hasHistoryOnly()) setComposerMode('live');
+  mode?.addEventListener('change', () => {
+    if (interactive.enabled) { setComposerMode('live'); showToast('İnteraktif modda mesajlar canlı yanıtlanır.'); return; }
+    if (mode.value === 'live') authorPreviewTarget = null;
+  });
+  $('composerSender')?.addEventListener('change', e => { if ($('manualSender')) $('manualSender').value = e.target.value; });
+  $('manualSender')?.addEventListener('change', e => { if ($('composerSender')) $('composerSender').value = e.target.value; });
 
   const openPicker = (accept) => {
     if (!fileInput) return;
@@ -643,7 +728,7 @@ function initPlayer() {
     liveInput.addEventListener('input', updateMainActionButton);
 
     liveInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.isComposing) {
         e.preventDefault();
         sendLiveMessage();
       }

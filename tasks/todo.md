@@ -1,3 +1,14 @@
+## Faz 65 — Senaryo ve canlı deneme
+
+- [x] Aktif sohbet için ortak senaryo işlemi ve kaydedilen satır kimlikleri.
+- [x] Telefon yazma modu ve oynatıcıdan bağımsız senaryo önizlemesi.
+- [x] Eski JSON, kart düzenlemesi, tekrar oynatma, canlı mod ve interaktif regresyonları.
+- [x] PWA ve portable derleme, tarayıcı doğrulaması.
+- [ ] Pages yayını.
+
+Doğrulama — 34 dosyada 488 test (%81,26 satır kapsamı), 320×640, 390×844, 844×390, 1280×900 Chromium. Gerçek yerel kayıt ve yenileme 390 px genişlikte doğrulandı. Fiziksel cihaz/klavye sonuçları henüz alınmadı.
+
+
 ## ROADMAP 7 hazırlığı
 
 - [x] Faz 64 sonrasındaki kapsamı ve öncelikleri belirle.
