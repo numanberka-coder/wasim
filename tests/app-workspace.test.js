@@ -174,6 +174,25 @@ describe('full application workspace composition', () => {
     expect(consoleErrors.mock.calls).toEqual([]);
   });
 
+  it('opens output options from the workspace without changing the active conversation', () => {
+    const before = state.getScenario();
+    const chat = byId('chatBody');
+    const html = chat.innerHTML;
+    chat.scrollTop = 123;
+    document.querySelector('[data-workspace-action="output"]').click();
+    const scope = byId('exportScope');
+    expect(scope).not.toBeNull();
+    expect(scope.value).toBe('screen');
+    expect(scope.closest('.phone')).toBeNull();
+    expect(state.getScenario()).toEqual(before);
+    expect(chat.innerHTML).toBe(html);
+    expect(chat.scrollTop).toBe(123);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(byId('exportScope')).toBeNull();
+    expect(chat.scrollTop).toBe(123);
+  });
+
   it('enters recording view from the workspace and exits without changing conversation data', () => {
     const script = state.get('player.script');
     document.querySelector('[data-workspace-action="record"]').click();

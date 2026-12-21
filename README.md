@@ -3,7 +3,7 @@
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
 Son güncelleme: 2026-12-21
-Güncel çalışma: Faz 67 mobil ekranı sadeleştirme. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Güncel çalışma: Faz 68 uzun PNG ve seri görseller. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -21,6 +21,14 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 3. **Önizlemeyi Oynat** güncel konuşmayı başlatır. **Duraklat/Devam Et** konumu korur; **Baştan Oynat** yeniden başlatır.
 4. **Görünüm** ile tema, duvar kâğıdı, yazı boyutu ve telefon üst çubuğunu değiştirin. Küçük canlı örnek değişiklikleri gösterir.
 5. **Proje** kayıtlı projeleri ve düzenlenebilir JSON dosyalarını yönetir. **Çıktı Al** görsel üretir; uygulamanın çalışma çubukları görsele girmez.
+
+## Görsel çıktılar
+
+**Çıktı Al** penceresinde mevcut telefon ekranını, tüm konuşmayı veya mesaj numaralarına göre bir aralığı seçin. Tüm konuşma ve aralık için uzun PNG, 9:16 hikâye ve 4:5 gönderi seçenekleri vardır. Normal çözünürlük 2×; düşük bellek seçeneği 1× görüntü üretir.
+
+- Önizlemede sayfa sayısı görünür. Sayfaları tek tek PNG olarak kaydedin veya numaralı görsellerin tamamını ZIP olarak indirin.
+- Mesaj balonları ve tepkileri bölünmez. Balon sabit orana sığmıyorsa uzun PNG önerilir. Uzun PNG, güvenli tuval boyutu aşılırsa kendiliğinden numaralı seriye ayrılır.
+- Senaryo modunda tüm yazılı senaryo (oynatılmamış mesajlar dâhil), canlı denemede canlı geçmiş kullanılır. Yüklenmeyen görseller yer tutucu olarak gösterilir; düzenleme araçları çıktıya eklenmez. İptal etmek veya çıktı almak sohbeti, kaydırma konumunu ya da proje dosyasını değiştirmez.
 
 Üst çubuktaki kayıt durumu (mobilde ✓) gerçek cihaz depolama sonucunu gösterir. Kaydetme hatası olduğunda açıklama görünür kalır. “Bu cihazda kaydedildi” bulut yedeği değildir; önemli çalışmalarınızın proje dosyasını indirin. Genel Basit/Pro ayrımı kaldırılmıştır; bütün özellikler ilgili bölümde erişilebilir.
 
