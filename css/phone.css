@@ -1810,3 +1810,93 @@
 .recording-view .scenario-composer-tools, .phone.exporting .scenario-composer-tools { display: none; }
 
 @media (max-width: 980px) { .scenario-composer-tools select { font-size: 16px; } }
+
+/* Düzenleyicinin konuşmacı paleti, telefonun kendi görünümünden bağımsız. */
+.speaker-palette {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  gap: 6px;
+}
+.recent-speakers {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.scenario-composer-tools .speaker-chip,
+.scenario-composer-tools .speaker-search-toggle,
+.scenario-composer-tools .speaker-result {
+  background: #172235;
+  color: #f1f5f9;
+  border: 1px solid #63748c;
+  border-radius: 7px;
+  min-height: 44px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.scenario-composer-tools .speaker-chip {
+  flex: 0 0 auto;
+  max-width: 110px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.speaker-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: 0 0 28px;
+  overflow: hidden;
+  background: #41536d;
+  font-weight: 650;
+}
+.speaker-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.speaker-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.speaker-check { display: none; color: #b8edff; font-weight: 700; }
+.speaker-chip[aria-pressed="true"], .speaker-result[aria-pressed="true"] { border-color: #8bd4ff; background: #25445e; }
+[aria-pressed="true"] > .speaker-check { display: inline; }
+.speaker-search-toggle { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; }
+.speaker-search-panel { grid-column: 1 / -1; min-width: 0; }
+.speaker-search-panel[hidden] { display: none; }
+.speaker-search-panel input { width: 100%; font-size: 16px; background: #172235; color: #f1f5f9; }
+.speaker-search-results { display: grid; gap: 4px; max-height: min(120px, 22dvh); overflow-y: auto; margin-top: 4px; }
+.speaker-result { display: flex; align-items: center; gap: 8px; text-align: left; }
+.composer-reply-draft { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 4px 12px; background: #25445e; color: #f1f5f9; flex-shrink: 0; }
+.composer-reply-draft span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: 13px; }
+.composer-reply-draft button { min-height: 36px; min-width: 36px; background: transparent; color: inherit; border: 0; }
+.composer-reply-draft[hidden], .recording-view .composer-reply-draft, .phone.exporting .composer-reply-draft { display: none; }
+.scenario-composer-tools .speaker-history {
+  flex: 0 0 36px;
+  min-height: 44px;
+  border: 1px solid #63748c;
+  border-radius: 7px;
+  padding: 0;
+  font-size: 20px;
+  background: #172235;
+  color: #f1f5f9;
+}
+.scenario-composer-tools .speaker-history:disabled { opacity: .4; }
+.speaker-search-field { display: flex; gap: 4px; align-items: center; }
+.speaker-search-field input { flex: 1; min-width: 0; }
+.speaker-search-field button { min-width: 36px; min-height: 38px; }
+@media (max-width: 980px) {
+  .scenario-composer-tools .speaker-chip {
+    position: relative; flex-direction: column; gap: 2px; width: 56px; max-width: none; min-height: 48px; padding: 3px;
+  }
+  .speaker-chip .speaker-name { max-width: 50px; font-size: 11px; }
+  .speaker-chip .speaker-check { position: absolute; top: 2px; right: 3px; font-size: 12px; }
+  .phone-keyboard-open .scenario-composer-tools { padding: 4px 8px; gap: 3px 5px; }
+  .phone-keyboard-open .scenario-composer-tools > label { display: none; }
+  .phone-keyboard-open .scenario-composer-tools > select { grid-row: 1; min-height: 34px; }
+  .phone-keyboard-short .phone .chat-header,
+  .phone-keyboard-short .phone .status-bar { display: none; }
+  .phone-keyboard-short .scenario-composer-tools:has(.speaker-search-panel:not([hidden])) > :is(select, .speaker-palette) { display: none; }
+  .phone-keyboard-short .speaker-search-results { max-height: 56px; }
+}

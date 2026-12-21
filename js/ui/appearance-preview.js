@@ -1,5 +1,6 @@
 import { state } from '../state.js';
-import { parseScript } from '../features/script-parser.js';
+import { parseScriptDetailed, EventType } from '../features/script-parser.js';
+import { referenceId } from '../features/script-identity.js';
 import { buildMessageRow } from '../phone/messages.js';
 import { nowTime, minutesToTime, timeToMinutes } from '../utils.js';
 import { openModal } from './modal.js';
@@ -18,12 +19,25 @@ export function previewAppearance() {
   chat.append(source.querySelector('.day-divider').cloneNode(true));
   preview.append(status, header, chat);
   preview.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
-  const script = parseScript(state.get('player.script')).filter(m => m.type === 'msg');
+  const scenario = state.getScenario();
+  const events = parseScriptDetailed(scenario.text, scenario.ids, scenario.times).events;
+  const script = events.filter(m => m.type === EventType.MESSAGE);
   const { baseTime, increment } = state.get('messageTimes');
   const start = timeToMinutes(baseTime) ?? timeToMinutes(nowTime());
   const messages = script.length ? script.map((m, i) => ({
-    ...m, speaker: m.who, time: minutesToTime(start + i * increment),
+    ...m, id: i, speaker: m.who, time: m.time || minutesToTime(start + i * increment), reactions: [],
   })) : state.get('messages').filter(m => m.speaker);
+  const byId = new Map(messages.map(m => [m.scriptLineId, m]));
+  for (const event of events) {
+    if (event.type === EventType.REACTION) {
+      const id = referenceId(event.target), target = byId.get(id);
+      if (target) {
+        const previous = target.reactions.find(r => r.who === event.who);
+        if (previous) previous.emoji = event.emoji;
+        else target.reactions.push({ who: event.who, emoji: event.emoji });
+      }
+    }
+  }
   const picker = document.getElementById('studioLine');
   const selected = picker.value === '' ? 0 : Number(picker.value);
   const textIndexes = script.flatMap((m, i) => m.text ? [i] : []);
@@ -47,7 +61,7 @@ export function previewAppearance() {
     }
     if (from) pager('Önceki mesajlar', -1);
     messages.slice(from, from + count).forEach((message, index) => {
-      const row = buildMessageRow({ ...message, id: 'sample-' + (from + index) });
+      const row = buildMessageRow(message, referenceId(message.replyTo) ? messages : messages.slice(0, from + index), messages);
       row.removeAttribute('data-msg-id');
       row.dataset.previewIndex = String(from + index);
       row.querySelectorAll('button, [tabindex], a').forEach(disableAction);

@@ -1,3 +1,4 @@
+import { referenceId, resolveMessageTarget } from '../features/script-identity.js';
 /* ========================================
    MESSAGES - Message Management & Rendering
    ======================================== */
@@ -110,8 +111,7 @@ function seededRand(seed) {
  * Determine grouping context for a message
  * Returns: { isFirst, isLast, isMiddle }
  */
-function getGroupContext(msg) {
-  const all = state.get('messages') || [];
+function getGroupContext(msg, all = state.get('messages') || []) {
   const idx = all.findIndex(m => m.id === msg.id);
   if (idx === -1) return { isFirst: true, isLast: true, isMiddle: false };
 
@@ -545,42 +545,21 @@ const MESSAGE_RENDERERS = {
 };
 
 /** Reply hedef mesajını bul — buildMessageRow ve findMessageByTarget ortak kullanır */
-function resolveReplyTarget(key, excludeId) {
-  if (!key) return null;
-  const all = state.get('messages') || [];
-
-  const idMatch = key.match(/^#?(\d+)$/);
-  if (idMatch) {
-    const idNum = Number(idMatch[1]);
-    return all.find(m => Number(m.id) === idNum) || null;
-  }
-
-  for (let i = all.length - 1; i >= 0; i--) {
-    const m = all[i];
-    if (excludeId != null && m?.id === excludeId) continue;
-    if (String(m?.text || '').trim() === key) return m;
-  }
-
-  for (let i = all.length - 1; i >= 0; i--) {
-    const m = all[i];
-    if (excludeId != null && m?.id === excludeId) continue;
-    if (String(m?.text || '').includes(key)) return m;
-  }
-
-  const keyLower = key.toLowerCase();
-  for (let i = all.length - 1; i >= 0; i--) {
-    const m = all[i];
-    if (excludeId != null && m?.id === excludeId) continue;
-    if (String(m?.speaker || '').toLowerCase() === keyLower) return m;
-  }
-
-  return null;
+function resolveReplyTarget(key, excludeId, all = state.get('messages') || []) {
+  return resolveMessageTarget(key, all, excludeId);
 }
 
 /** Reply bölümünü oluştur */
-function renderReplyBlock(msg, bubble) {
+function renderReplyBlock(msg, bubble, messages) {
   const key = String(msg.replyTo || '').trim();
-  const targetMsg = resolveReplyTarget(key, msg.id);
+  // Legacy script replies resolve against earlier events, not later messages
+  // that happen to share the same sender or text after a full re-render.
+  if (!messages && msg.scriptLineId && !referenceId(key)) {
+    const all = state.get('messages') || [];
+    const at = all.findIndex(m => m.id === msg.id);
+    if (at >= 0) messages = all.slice(0, at);
+  }
+  const targetMsg = resolveReplyTarget(key, msg.id, messages);
 
   const reply = document.createElement('div');
   reply.className = 'msg-reply';
@@ -588,7 +567,7 @@ function renderReplyBlock(msg, bubble) {
   const bar = document.createElement('div');
   bar.className = 'msg-reply-bar';
 
-  const replyName = targetMsg?.speaker ? String(targetMsg.speaker) : (key || 'Biri');
+  const replyName = targetMsg?.speaker ? String(targetMsg.speaker) : (referenceId(key) ? 'Hedef mesaj bulunamadı' : (key || 'Biri'));
   const color = targetMsg?.speaker ? state.getColorForSpeaker(replyName) : REPLY_FALLBACK_COLOR;
   bar.style.background = color;
 
@@ -602,7 +581,7 @@ function renderReplyBlock(msg, bubble) {
 
   const snippetEl = document.createElement('div');
   snippetEl.className = 'msg-reply-snippet';
-  snippetEl.textContent = targetMsg ? getMessageSnippet(targetMsg) : '';
+  snippetEl.textContent = targetMsg ? getMessageSnippet(targetMsg) : (referenceId(key) ? 'Silinmiş veya henüz gösterilmemiş mesaj' : '');
 
   reply.appendChild(bar);
   body.appendChild(nameEl);
@@ -668,9 +647,9 @@ function renderReactionChip(msg, row, bubble) {
 /**
  * Build message row element
  */
-function buildMessageRow(msg) {
+function buildMessageRow(msg, replyMessages = undefined, contextMessages = undefined) {
   const isMe = state.isSelf(msg.speaker);
-  const group = getGroupContext(msg);
+  const group = getGroupContext(msg, contextMessages);
 
   const row = document.createElement('div');
   row.className = `msg-row ${isMe ? 'out' : 'in'}`;
@@ -718,7 +697,7 @@ function buildMessageRow(msg) {
   }
 
   // Reply
-  if (msg.replyTo) renderReplyBlock(msg, bubble);
+  if (msg.replyTo) renderReplyBlock(msg, bubble, replyMessages);
 
   // Content — dispatch table or fallback to text
   const renderer = MESSAGE_RENDERERS[msg.kind];
@@ -782,6 +761,15 @@ function addMessage({ speaker, text, replyTo = null, time = null, kind = null, s
   try {
     const row = buildMessageRow(savedMsg);
     chatBody.appendChild(row);
+    // Reordering a target may place it after a reply. Once it arrives, refresh
+    // only replies linked to its canonical identity.
+    if (savedMsg.scriptLineId) {
+      for (const earlier of allMsgs) {
+        if (earlier.id === savedMsg.id || referenceId(earlier.replyTo) !== savedMsg.scriptLineId) continue;
+        const earlierRow = chatBody.querySelector(`[data-msg-id="${earlier.id}"]`);
+        if (earlierRow) earlierRow.replaceWith(buildMessageRow(earlier));
+      }
+    }
     chatBody.scrollTop = chatBody.scrollHeight;
   } catch (err) {
     Logger.error('Mesaj render hatası:', savedMsg.id, err);
@@ -1111,9 +1099,10 @@ function regenerateMessageTimes() {
   const start = base !== null ? base : (timeToMinutes(nowTime()) || 0);
 
   // Update times
+  const pinned = state.getScenario().times;
   const updatedMessages = messages.map((m, idx) => ({
     ...m,
-    time: minutesToTime(start + inc * idx)
+    time: pinned[m.scriptLineId] || minutesToTime(start + inc * idx)
   }));
 
   state.set('messages', updatedMessages, true);

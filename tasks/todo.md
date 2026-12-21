@@ -1,10 +1,21 @@
+## Faz 66 — Sohbetten düzenleme
+
+- [x] Kalıcı mesaj saati ve kimlik tabanlı yanıt/tepki hedefleri.
+- [x] Balondan düzenleme, silme, sıralama, yanıt ve tepki; ortak geri alma.
+- [x] Son kullanılan konuşmacılar, arama ve klavye davranışı.
+- [x] Eski kayıtlar, mobil/masaüstü tarayıcı, testler ve derleme.
+- [ ] GitHub Pages yayın doğrulaması.
+
+Sonuç: Konuşmacı şeridi, arama, balondan kalıcı düzenleme ve ayrı canlı deneme. Yanıt/tepki hedefleri kalıcı kimlikli; sabitlenen saatler proje kayıtlarında saklanır, silinen hedef açıkça belirtilir. 320×640, 390×844, 844×390 ve 1280×900 Chromium; odak, simüle edilmiş VisualViewport, yanıt, tepki, saat, geri alma/yineleme ve 390 px yeniden yükleme doğrulandı. Fiziksel Android/iOS klavyesi denenmedi.
+
+
 ## Faz 65 — Senaryo ve canlı deneme
 
 - [x] Aktif sohbet için ortak senaryo işlemi ve kaydedilen satır kimlikleri.
 - [x] Telefon yazma modu ve oynatıcıdan bağımsız senaryo önizlemesi.
 - [x] Eski JSON, kart düzenlemesi, tekrar oynatma, canlı mod ve interaktif regresyonları.
 - [x] PWA ve portable derleme, tarayıcı doğrulaması.
-- [ ] Pages yayını.
+- [x] Pages yayını.
 
 Doğrulama — 34 dosyada 488 test (%81,26 satır kapsamı), 320×640, 390×844, 844×390, 1280×900 Chromium. Gerçek yerel kayıt ve yenileme 390 px genişlikte doğrulandı. Fiziksel cihaz/klavye sonuçları henüz alınmadı.
 

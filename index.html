@@ -1317,6 +1317,20 @@ Destek: Bunu anlayamadım 🤔"></textarea>
           </select>
           <label for="composerSender">Gönderen</label>
           <select id="composerSender" aria-label="Mesajı gönderen kişi"><option value="Me">Me</option></select>
+          <div class="speaker-palette" role="group" aria-label="Son kullanılan konuşmacılar">
+            <div id="recentSpeakers" class="recent-speakers"></div>
+            <button type="button" id="searchSpeakers" class="speaker-search-toggle" aria-label="Kişi ara" aria-expanded="false" aria-controls="speakerSearchPanel"><span>Ara</span></button>
+            <button type="button" id="composerUndo" class="speaker-history" aria-label="Sohbet değişikliğini geri al" title="Geri al" disabled>↶</button>
+            <button type="button" id="composerRedo" class="speaker-history" aria-label="Sohbet değişikliğini yinele" title="Yinele" disabled>↷</button>
+          </div>
+          <div id="speakerSearchPanel" class="speaker-search-panel" hidden>
+            <div class="speaker-search-field"><input type="search" id="speakerSearchInput" placeholder="Konuşmacı ara" aria-label="Konuşmacı ara" autocomplete="off"><button type="button" id="closeSpeakerSearch" aria-label="Kişi aramasını kapat">✕</button></div>
+            <div id="speakerSearchResults" class="speaker-search-results" role="group" aria-label="Arama sonuçları"></div>
+          </div>
+        </div>
+        <div id="composerReplyDraft" class="composer-reply-draft" data-html2canvas-ignore="true" hidden>
+          <span id="composerReplyText" aria-live="polite"></span>
+          <button type="button" id="cancelComposerReply" aria-label="Yanıtı iptal et">✕</button>
         </div>
         <!-- Chat Input -->
         <div class="chat-input">

@@ -11,7 +11,10 @@ import { addMessage, addSystemMessage, addTypingBubble, removeTypingBubble, clea
 import { renderPeopleList, refreshManualSenderOptions } from './people.js';
 import { syncHeader } from '../phone/header.js';
 import { interactive, disableInteractiveMode, handleInteractiveInput } from './interactive-engine.js';
-import { appendScenarioLine, textMessageLine, quoteToken, quoteForce } from './scenario-edit.js';
+import { initSpeakerPalette } from '../phone/speaker-palette.js';
+import { referenceId } from './script-identity.js';
+import { getReplyDraft, clearReplyDraft, initReplyDraft, syncReplyDraft } from '../phone/reply-draft.js';
+import { appendScenarioLine, textMessageLine, replyMessageLine, quoteToken, quoteForce, getScenarioEvents } from './scenario-edit.js';
 
 // Aktif tik durumu — senaryo içinde @sent/@delivered/@read ile değişir
 let activeTickStatus = null;
@@ -21,6 +24,7 @@ let running = false;
 let authorPreviewTarget = null;
 const pendingTimers = new Set();
 const typingRows = new Set();
+const deferredReactions = new Map();
 
 function currentTarget() {
   return state.get('conversations.activeId');
@@ -51,8 +55,10 @@ function scheduleTyping(callback, delay, row = null) {
 
 // Conversation switches and project imports must cancel work before a timer can
 // append its message to the newly selected conversation.
-state.subscribe(path => {
+state.subscribe((path, detail) => {
   if (path === 'player.playback') return;
+  syncReplyDraft(path);
+  if (path === 'player.script' && detail?.preview && isAuthorMode()) authorPreviewTarget = currentTarget();
   if (!path || path === 'conversations' || path === 'conversations.activeId' || path === 'interactive.mode') {
     authorPreviewTarget = null;
     if (interactive.enabled || hasHistoryOnly()) setComposerMode('live');
@@ -166,6 +172,7 @@ export function clearPlaybackQueue() {
   player.cursor = 0;
   player.queueTarget = null;
   playbackOwner = null;
+  deferredReactions.clear();
   activeTickStatus = null;
   notifyPlaybackState();
 }
@@ -203,7 +210,8 @@ function loadScript() {
 
   {
     if (scriptBox) state.set('player.script', scriptBox.value, true);
-    const parseResult = parseScriptDetailed(player.script || '', state.getScenario().ids);
+    const scenario = state.getScenario();
+    const parseResult = parseScriptDetailed(player.script || '', scenario.ids, scenario.times);
     player.queue = parseResult.events;
     player.lastParseIssues = parseResult.issues;
     notifyScriptIssues(parseResult);
@@ -221,6 +229,7 @@ function loadScript() {
   player.paused = true;
   player.queueTarget = currentTarget();
   playbackOwner = player;
+  deferredReactions.clear();
   activeTickStatus = null;
 
   // Senaryosu olmayan eski bir sohbette önizleme mevcut geçmişi silmesin.
@@ -371,7 +380,15 @@ function handleEvent(event, onComplete = () => {}, immediate = false) {
 
       const targetMsg = findMessageByTarget(targetKey);
       if (!targetMsg) {
-        addSystemMessage(`Tepki hedefi bulunamadı: ${targetKey || '(boş)'}`);
+        const id = referenceId(targetKey);
+        if (id && event.scriptLineId && getScenarioEvents().some(e => e.type === EventType.MESSAGE && e.scriptLineId === id)) {
+          const pending = deferredReactions.get(id) || [];
+          pending.push({ who, emoji });
+          deferredReactions.set(id, pending);
+          onComplete();
+          break;
+        }
+        addSystemMessage(referenceId(targetKey) ? 'Tepki hedefi silinmiş veya henüz gösterilmemiş.' : `Tepki hedefi bulunamadı: ${targetKey || '(boş)'}`);
         onComplete();
         break;
       }
@@ -438,7 +455,7 @@ function handleMessageEvent(event, onComplete, immediate = false) {
   }
 
   const addMsg = () => {
-    addMessage({
+    const added = addMessage({
       speaker: who,
       text: event.text || '',
       replyTo: event.replyTo,
@@ -446,8 +463,13 @@ function handleMessageEvent(event, onComplete, immediate = false) {
       src: event.src,
       durationSec: event.durationSec,
       tickStatus: activeTickStatus,
+      time: event.time,
       scriptLineId: event.scriptLineId
     });
+    if (added && deferredReactions.has(event.scriptLineId)) {
+      for (const reaction of deferredReactions.get(event.scriptLineId)) applyReactionToMessage(added.id, reaction.who, reaction.emoji);
+      deferredReactions.delete(event.scriptLineId);
+    }
     onComplete();
   };
 
@@ -478,15 +500,15 @@ function isAuthorMode() {
 
 function setComposerMode(mode) {
   if ($('composerMode')) $('composerMode').value = mode;
-  if (mode === 'live') authorPreviewTarget = null;
+  if (mode === 'live') { authorPreviewTarget = null; clearReplyDraft(); }
 }
 
 // Aynı olay işleyicisi kullanılır; burada zamanlayıcılar kurulmaz ve
 // hiçbir olay senaryoya geri yazılmaz.
 function renderAuthoredScenario() {
   clearPlaybackQueue();
-  const { text, ids } = state.getScenario();
-  const { events } = parseScriptDetailed(text, ids);
+  const { text, ids, times } = state.getScenario();
+  const { events } = parseScriptDetailed(text, ids, times);
   state.clearActive();
   state.clearMessages();
   clearChat();
@@ -541,7 +563,10 @@ function sendLiveMessage() {
   }
 
   if (isAuthorMode()) {
-    if (!appendAuthoredLine(textMessageLine(who, text), who)) return;
+    const reply = getReplyDraft();
+    const line = reply ? replyMessageLine(who, text, reply.id) : textMessageLine(who, text);
+    if (!appendAuthoredLine(line, who)) return;
+    clearReplyDraft();
     inputEl.value = '';
     updateMainActionButton();
     inputEl.focus();
@@ -605,6 +630,7 @@ function sendLiveVoiceMessage() {
   const isSelf = state.isSelf(who);
 
   if (isAuthorMode()) {
+    if (getReplyDraft()) { showToast('Yanıt metnini yazın veya yanıtı iptal edin.'); return; }
     const duration = 5 + Math.floor(Math.random() * 19);
     if (appendAuthoredLine('@voice ' + quoteToken(who) + ' ' + duration + 's', who)) inputEl?.focus();
     return;
@@ -626,6 +652,7 @@ function sendLiveVoiceMessage() {
  */
 async function sendLiveMediaFile(file) {
   const target = currentTarget(), author = isAuthorMode(), wasInteractive = interactive.enabled;
+  if (author && getReplyDraft()) { showToast('Yanıt metnini yazın veya yanıtı iptal edin.'); return; }
   const senderEl = $('manualSender');
   const inputEl = $('liveInput');
 
@@ -678,14 +705,16 @@ function initPlayer() {
   const cameraBtn = $('cameraBtn');
   const fileInput = $('composerFileInput');
 
+  initReplyDraft();
   const mode = $('composerMode');
   if (hasHistoryOnly()) setComposerMode('live');
   mode?.addEventListener('change', () => {
     if (interactive.enabled) { setComposerMode('live'); showToast('İnteraktif modda mesajlar canlı yanıtlanır.'); return; }
-    if (mode.value === 'live') authorPreviewTarget = null;
+    if (mode.value === 'live') { authorPreviewTarget = null; clearReplyDraft(); }
   });
   $('composerSender')?.addEventListener('change', e => { if ($('manualSender')) $('manualSender').value = e.target.value; });
   $('manualSender')?.addEventListener('change', e => { if ($('composerSender')) $('composerSender').value = e.target.value; });
+  initSpeakerPalette();
 
   const openPicker = (accept) => {
     if (!fileInput) return;

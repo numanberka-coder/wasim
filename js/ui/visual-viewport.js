@@ -18,7 +18,7 @@ export function initVisualViewport() {
     root.style.setProperty('--keyboard-height', `${keyboardHeight}px`);
     root.classList.toggle('keyboard-open', keyboardHeight > 100);
     const active = document.activeElement;
-    const inPhoneComposer = !!active?.closest?.('.phone .chat-input');
+    const inPhoneComposer = !!active?.closest?.('.phone .chat-input, .phone .scenario-composer-tools, .phone .composer-reply-draft');
     const phoneFocused = inPhoneComposer && active.matches('input, textarea, [contenteditable="true"]');
     // Keep the layout steady while tapping Send (which can blur the input),
     // but restore chrome when editing elsewhere or the keyboard closes.
@@ -26,6 +26,7 @@ export function initVisualViewport() {
       (inPhoneComposer || active === document.body);
     root.classList.toggle('phone-keyboard-open', !zoomed && window.innerWidth <= 980 &&
       keyboardHeight > 100 && (phoneFocused || retainPhone));
+    root.classList.toggle('phone-keyboard-short', root.classList.contains('phone-keyboard-open') && height < 300);
     if (zoomed || window.innerWidth > 980) return;
 
     const body = active?.closest?.('.mobile-overlay-body, .message-edit-modal .app-modal-body');
