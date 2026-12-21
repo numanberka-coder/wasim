@@ -33,6 +33,43 @@ describe('Faz 58 mobile script flow', () => {
     expect(state.get('player.script')).toBe(source);
   });
 
+  it('renders membership, writing and status events as compact, accessible rows', () => {
+    const source = '@add Aristoteles\n@typing Aristoteles 1200\nAristoteles: Merhaba\n@leave Aristoteles\n@system Grup değişti\n@read';
+    const box = mountScriptEditor(source);
+    const cards = [...document.querySelectorAll('.mobile-script-card')];
+    const compact = cards.filter(card => card.classList.contains('is-compact-event'));
+    expect(compact.map(card => card.querySelector('.mobile-script-message').textContent)).toEqual([
+      'Aristoteles katılır', 'Aristoteles yazıyor · 1200 ms', 'Aristoteles ayrılır',
+      'Sistem · Grup değişti', 'Teslim durumu · Okundu',
+    ]);
+    expect(cards[2].querySelector('.mobile-script-sender').textContent).toBe('Aristoteles');
+    expect(compact.every(card => !card.querySelector('.mobile-script-sender'))).toBe(true);
+    const writing = compact[1].querySelector('button[aria-label="Satır 2 düzenle"]');
+    expect(document.getElementById(writing.getAttribute('aria-describedby')).textContent).toBe('Aristoteles yazıyor · 1200 ms');
+    writing.click();
+    expect(document.querySelector('#conversationMessageType').value).toBe('typing');
+    expect(document.querySelector('#conversationField_typingMs').value).toBe('1200');
+    document.querySelector('#mobileScriptCancelBtn').click();
+
+    const id = cards[1].dataset.scriptLineId;
+    document.querySelector('#mobileScriptReorderBtn').click();
+    document.querySelector('button[aria-label="Satır 2 yukarı taşı"]').click();
+    expect(box.value.startsWith('@typing Aristoteles 1200\n@add Aristoteles')).toBe(true);
+    expect(document.querySelector('.mobile-script-card').dataset.scriptLineId).toBe(id);
+    expect(document.querySelector('.mobile-script-card').classList.contains('is-compact-event')).toBe(true);
+  });
+
+  it('keeps actual validated writing defaults and issue explanations visible', () => {
+    mountScriptEditor('@typing Nietzsche invalid\n@add');
+    const warning = document.querySelector('.mobile-script-card.has-warning');
+    expect(warning.classList.contains('is-compact-event')).toBe(true);
+    expect(warning.querySelector('.mobile-script-message').textContent).toBe('Nietzsche yazıyor · 800 ms');
+    expect(warning.querySelector('.mobile-script-card-issue').textContent).toContain('800ms');
+    expect(document.querySelector('.mobile-script-card.has-error').classList.contains('is-compact-event')).toBe(false);
+    expect(document.getElementById('mobileScriptFlowSummary').textContent).toContain('2 geri bildirim');
+    expect(document.getElementById('mobileScriptPlaybackStatus').textContent).toBe('');
+  });
+
   it('adds and edits normal messages through the person picker', () => {
     const box = mountScriptEditor('Aristoteles: İlk mesaj');
     document.querySelector('#mobileScriptAddBtn').click();
@@ -88,6 +125,10 @@ describe('Faz 58 mobile script flow', () => {
     mountScriptEditor('Aristoteles: Merhaba');
     const status = document.querySelector('#mobileScriptPlaybackStatus');
     expect(status.textContent).toBe('Oynatmaya hazır');
+    expect(status.closest('.mobile-script-flow-head')).not.toBeNull();
+    expect(document.querySelector('#mobileScriptFlowSummary').textContent).toBe('1 satır');
+    expect(document.querySelector('#mobileScriptFlow').textContent.match(/oynatmaya hazır/gi)).toHaveLength(1);
+    expect(status.getAttribute('role')).toBe('status');
 
     const timer = setTimeout(() => {}, 1000);
     const player = state.get('player');
@@ -102,6 +143,10 @@ describe('Faz 58 mobile script flow', () => {
     player.queue = [{}];
     state.notify('player.playback');
     expect(status.textContent).toBe('Senaryo duraklatıldı');
+    player.queue = [];
+    player.cursor = 0;
+    state.notify('player.playback');
+    expect(status.textContent).toBe('Oynatmaya hazır');
   });
 
   it('shows messages prepared in the group builder as soon as they are transferred', () => {

@@ -9,7 +9,7 @@ import { SCRIPT_TEMPLATES } from '../config.js';
 import { state } from '../state.js';
 import { showSuccess, showError } from '../ui/toast.js';
 import { SyntaxHighlight } from '../ui/highlight.js';
-import { tokenizeCommand, validateScript } from './script-parser.js';
+import { tokenizeCommand, validateScript, parseScriptDetailed, EventType } from './script-parser.js';
 import { loadScript, play, isPlayerPlaying } from './player.js';
 import { undoLast, redoLast, getHistoryStatus, clearHistory } from './history.js';
 import { switchTab } from '../ui/tabs.js';
@@ -607,27 +607,48 @@ function moveMobileScriptLine(line, offset) {
   $('mobileScriptList')?.querySelector('[data-source-index="' + target.sourceIndex + '"] button')?.focus();
 }
 
-function createMobileScriptCard(line, issue) {
+// Timing and membership commands need one readable row, not a message bubble
+// with a redundant sender heading. Use the validated event, including defaults.
+function compactEventSummary(event) {
+  switch (event?.type) {
+    case EventType.ADD: return event.who + ' katılır';
+    case EventType.LEAVE: return event.who + ' ayrılır';
+    case EventType.TYPING: return event.who + ' yazıyor · ' + event.ms + ' ms';
+    case EventType.SYSTEM: return 'Sistem · ' + event.text;
+    case EventType.TICK_STATUS: return 'Teslim durumu · ' + ({
+      sent: 'Gönderildi', delivered: 'Teslim edildi', read: 'Okundu',
+    }[event.status] || event.status);
+    default: return null;
+  }
+}
+
+function createMobileScriptCard(line, issue, event) {
   const parsed = parseSimpleMessage(line.raw);
   const editable = parseEditableLine(line.raw);
+  const compact = compactEventSummary(event);
   const card = createElement('article', {
-    className: 'mobile-script-card' + (issue ? ' has-' + issue.severity : ''),
+    className: 'mobile-script-card' + (compact ? ' is-compact-event' : '') + (issue ? ' has-' + issue.severity : ''),
     dataset: { sourceIndex: String(line.sourceIndex), scriptLineId: line.id },
   });
   const head = createElement('div', { className: 'mobile-script-card-head' });
   if (issue) head.appendChild(createElement('span', { className: 'mobile-script-issue-label ' + issue.severity }, [
     issue.severity === 'warning' ? 'Uyarı' : 'Hata',
   ]));
+  const lineNumber = createElement('span', { className: 'mobile-script-line-number', 'aria-hidden': 'true' }, [String(line.lineNumber)]);
+  const bodyId = 'mobileScriptCardText-' + line.lineNumber;
+  const senderId = 'mobileScriptCardSender-' + line.lineNumber;
+  const message = createElement('span', { className: 'mobile-script-message', id: bodyId }, [compact || parsed?.message || summaryText(line)]);
   const edit = createElement('button', {
     type: 'button', className: 'conversation-card-edit',
     onClick: () => editable ? openMobileScriptComposer(line) : focusScriptLine(line.lineNumber),
     'aria-label': 'Satır ' + line.lineNumber + ' düzenle',
-  }, [
+    'aria-describedby': compact ? bodyId : senderId + ' ' + bodyId,
+  }, compact ? [lineNumber, message] : [
     createElement('span', { className: 'conversation-card-sender-row' }, [
-      createElement('span', { className: 'mobile-script-line-number' }, [String(line.lineNumber)]),
-      createElement('strong', { className: 'mobile-script-sender' }, [editable?.values.who || parsed?.sender || 'Konuşma olayı']),
+      lineNumber,
+      createElement('strong', { className: 'mobile-script-sender', id: senderId }, [editable?.values.who || parsed?.sender || 'Konuşma olayı']),
     ]),
-    createElement('span', { className: 'mobile-script-message' }, [parsed?.message || summaryText(line)]),
+    message,
   ]);
   card.appendChild(edit);
   card.appendChild(head);
@@ -672,7 +693,7 @@ function syncMobileScriptPlaybackStatus() {
   if (isPlayerPlaying()) target.textContent = 'Senaryo oynatılıyor';
   else if (player.paused && (!player.queueTarget || player.queueTarget === state.get('conversations.activeId')) &&
       (player.queue?.length || player.cursor)) target.textContent = 'Senaryo duraklatıldı';
-  else target.textContent = 'Oynatmaya hazır';
+  else target.textContent = target.dataset.hasIssues === 'true' ? '' : 'Oynatmaya hazır';
 }
 
 function renderMobileScriptFlow() {
@@ -682,13 +703,17 @@ function renderMobileScriptFlow() {
   if (!list || !summary || !box) return;
   const { text, ids } = state.getScenario();
   const lines = getVisibleScriptLines(text).map(line => ({ ...line, id: ids[line.sourceIndex] }));
-  const issueByLine = new Map(validateScript(box.value, ids).map((issue) => [issue.line, issue]));
-  list.replaceChildren(...lines.map((line) => createMobileScriptCard(line, issueByLine.get(line.lineNumber))));
+  const { events, issues } = parseScriptDetailed(text, ids);
+  const issueByLine = new Map(issues.map(issue => [issue.line, issue]));
+  const eventById = new Map(events.map(event => [event.scriptLineId, event]));
+  list.replaceChildren(...lines.map(line => createMobileScriptCard(line, issueByLine.get(line.lineNumber), eventById.get(line.id))));
   if (!lines.length) {
     list.appendChild(createElement('div', { className: 'mobile-script-empty' }, ['Henüz mesaj yok. İlk mesajı ekleyin.']));
   }
   const issueCount = issueByLine.size;
-  summary.textContent = `${lines.length} satır${issueCount ? ` · ${issueCount} geri bildirim` : ' · oynatmaya hazır'}`;
+  summary.textContent = `${lines.length} satır${issueCount ? ` · ${issueCount} geri bildirim` : ''}`;
+  const playback = $('mobileScriptPlaybackStatus');
+  if (playback) playback.dataset.hasIssues = String(issueCount > 0);
   syncMobileScriptPlaybackStatus();
 }
 

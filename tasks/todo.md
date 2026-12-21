@@ -1,10 +1,23 @@
+## Faz 67 — Mobil ekranı sadeleştir
+
+- [x] Mobil proje/çıktı araçlarını tek sıra, erişilebilir ve kompakt hale getir; kayıt durumunu koru.
+- [x] Telefon yazma araçlarının kapladığı yüksekliği azalt; etkin konuşmacı, arama, mod ve geri alma erişilebilir kalsın.
+- [x] Senaryo olay kartlarını ve oynatma durumunu sadeleştir; sıralama düğmelerini koru.
+- [x] İlk kullanım metinlerini ve temiz önizleme davranışını güncelle.
+- [x] 390×844 ilk yedi olay, 320 ve yatay klavye, masaüstü ve PNG regresyonlarını doğrula.
+- [x] Test, PWA/portable derleme.
+- [ ] GitHub Pages yayın doğrulaması.
+
+Doğrulama: 35 dosya / 502 test; %83,9 satır kapsamında tüm testler başarılı. Mobil üst/alt çubuk 48/46 px; konuşmacı araçları 51 px. 390×844 Konuşma akışında ilk 7 olay kaydırmadan görünür (7. kartın altı 727 px, sabit araç çubuğu 779 px). 320×640, 390×844, 844×390, 1280×900 Chromium; arama, VisualViewport klavye benzetimi, aktif gönderen, mesaj düzenleme/yanıt/tepki, geri alma ve yeniden yükleme. Oynatma ve kayıt esnasında araçlar gizlenir. Fiziksel klavye henüz denenmedi.
+
+
 ## Faz 66 — Sohbetten düzenleme
 
 - [x] Kalıcı mesaj saati ve kimlik tabanlı yanıt/tepki hedefleri.
 - [x] Balondan düzenleme, silme, sıralama, yanıt ve tepki; ortak geri alma.
 - [x] Son kullanılan konuşmacılar, arama ve klavye davranışı.
 - [x] Eski kayıtlar, mobil/masaüstü tarayıcı, testler ve derleme.
-- [ ] GitHub Pages yayın doğrulaması.
+- [x] GitHub Pages yayın doğrulaması. (PR #80, ed085cd)
 
 Sonuç: Konuşmacı şeridi, arama, balondan kalıcı düzenleme ve ayrı canlı deneme. Yanıt/tepki hedefleri kalıcı kimlikli; sabitlenen saatler proje kayıtlarında saklanır, silinen hedef açıkça belirtilir. 320×640, 390×844, 844×390 ve 1280×900 Chromium; odak, simüle edilmiş VisualViewport, yanıt, tepki, saat, geri alma/yineleme ve 390 px yeniden yükleme doğrulandı. Fiziksel Android/iOS klavyesi denenmedi.
 

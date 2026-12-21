@@ -181,4 +181,15 @@ describe('Faz 62 task-oriented settings on the actual page DOM', () => {
     }
     expect(el('settingsStatusBarAccordion').querySelectorAll('.divider')).toHaveLength(0);
   });
+
+  it('describes the current composer, playback, project and clean recording workflow', () => {
+    const onNavigate = vi.fn(); init({ onNavigate });
+    const guide = document.querySelector('.task-quick-guide');
+    for (const label of ['Senaryoya ekle', 'Canlı deneme', 'Yazma araçları', 'Mesaj Ekle', 'Oynat', 'Proje Dosyasını İndir', 'Çıktı Al', 'Tam ekran', 'saate çift dokun', 'Esc']) {
+      expect(guide.textContent).toContain(label);
+    }
+    expect(el('tutorialSenaryo').textContent).not.toContain('Yükle → Oynat');
+    [...guide.querySelectorAll('button')].forEach(button => button.click());
+    expect(onNavigate.mock.calls.map(([target]) => target)).toEqual(['group', 'script', 'settings', 'project']);
+  });
 });

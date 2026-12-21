@@ -67,6 +67,53 @@ describe('Faz 66: message actions and speaker palette', () => {
     expect(el('liveInput').value).toBe('Yarım taslak');
   });
 
+  it('opens secondary writing tools without losing the draft and keeps search mutually exclusive', () => {
+    const more = el('composerMore'), tools = more.closest('.scenario-composer-tools');
+    el('liveInput').focus();
+    el('liveInput').value = 'Taslak';
+    const down = new MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+    more.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    more.click();
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(tools.classList.contains('options-open')).toBe(true);
+    expect(document.activeElement).toBe(el('liveInput'));
+    el('composerMode').value = 'live';
+    el('composerMode').dispatchEvent(new Event('change'));
+    expect(more.dataset.mode).toBe('live');
+    expect(more.textContent).toBe('Canlı');
+    el('searchSpeakers').click();
+    expect(el('speakerSearchPanel').hidden).toBe(false);
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+    more.click();
+    expect(el('speakerSearchPanel').hidden).toBe(true);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    el('composerOptions').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(tools.classList.contains('options-open')).toBe(false);
+    expect(el('liveInput').value).toBe('Taslak');
+  });
+
+  it('hides authoring tools during timed playback without changing the draft or selected speaker', async () => {
+    send('Nietzsche', 'Bir');
+    el('liveInput').value = 'Taslak';
+    const phone = el('chatBody').closest('.phone');
+    el('composerMore').click();
+    loadScript();
+    expect(play()).toBe(true);
+    expect(phone.classList.contains('scenario-preview-playing')).toBe(true);
+    expect(el('composerMore').getAttribute('aria-expanded')).toBe('false');
+    pause();
+    expect(phone.classList.contains('scenario-preview-playing')).toBe(false);
+    expect(el('liveInput').value).toBe('Taslak');
+    expect(el('composerSender').value).toBe('Nietzsche');
+    expect(play()).toBe(true);
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(phone.classList.contains('scenario-preview-playing')).toBe(false);
+    el('composerMore').click();
+    document.dispatchEvent(new CustomEvent('recording:change', { detail: { active: true } }));
+    expect(el('composerMore').getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('targets the intended duplicate reply and reaction through insert, edit, undo, save and replay', async () => {
     send('Aristoteles', 'İlk');
     const target = send('Nietzsche', 'Aynı');

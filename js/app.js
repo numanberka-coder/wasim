@@ -1437,7 +1437,7 @@ function initKeyboardShortcuts() {
 
 function initOnboardingAndMode() {
   migrateAdvancedPreferences();
-  bindClick('reopenOnboardingBtn', () => navigateWorkspace('help'));
+  bindClick('reopenOnboardingBtn', () => openOnboarding());
   refreshGoalUI();
 }
 
@@ -1493,18 +1493,18 @@ function openOnboarding(force = false) {
 
   const steps = [
     {
-      title: 'Hoş geldin 👋',
-      description: 'Kısa rehber ile ilk 5 dakikada senaryonu çalıştırıp ekran görüntüsü alabilirsin.',
+      title: 'Kişilerini hazırla',
+      description: 'Kişiler bölümünden konuşacak kişileri ekle. Telefon ekranına dönüp düzenlemek istediğin sohbeti aç.',
       nextLabel: 'İleri'
     },
     {
-      title: '1) Kişi ekle → Satır ekle',
-      description: 'Hazırla ekranında kişi kaydet, ardından “Mesaj Ekle” ve “Akışa Ekle” ile ilk mesajını oluştur.',
+      title: 'Mesajını yaz',
+      description: 'Telefonun mesaj alanının üstünden bir konuşmacı seç. Senaryoya ekle modunda mesajını gönder. Geçici bir deneme için Canlı deneme modunu seç (mobilde Yazma araçları). Balona basılı tutarak mesajı düzenleyebilirsin.',
       nextLabel: 'Devam'
     },
     {
-      title: '2) Yükle → Oynat → Ekran Al',
-      description: 'Senaryo sekmesinde önce "Yükle", sonra "Oynat". Hazır olunca üst bardan "Ekran Al" ile çıktını indir.',
+      title: 'Önizle, kaydet ve paylaş',
+      description: 'Konuşma bölümünde Mesaj Ekle ile akışı düzenle, Oynat ile önizle. Görünüm ile stilini değiştir. Çıktı Al ile görseli, Proje → Proje Dosyasını İndir ile düzenlenebilir yedeğini kaydet.',
       nextLabel: 'Başla'
     }
   ];

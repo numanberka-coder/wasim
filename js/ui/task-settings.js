@@ -175,19 +175,29 @@ export function initTaskSettings({ onPreview, onNavigate } = {}) {
   const json = byId('peopleJson')?.closest('details');
   if (json && project) disclosure(project, 'project').append(json);
   move('settingsHelpAccordion', help);
-  title('settingsHelpAccordion', 'Kısa görev rehberi');
+  title('settingsHelpAccordion', 'İlk kullanım rehberi');
   const helpAdvanced = disclosure(help, 'help');
   move('commandHelpAccordion', helpAdvanced);
   move('settingsAnalyticsAccordion', helpAdvanced);
   if (help) {
     const guide = document.createElement('ol');
     guide.className = 'task-quick-guide';
-    [['group', 'Kişiler: Konuşacak kişileri ekle ve kendini seç.'], ['script', 'Konuşma: Mesajlarını ekle, önizlemeyi oynat.'], ['settings', 'Görünüm: Temayı ve telefon saatini düzenle.']].forEach(([panel, text]) => {
+    [
+      ['group', 'Kişiler: Konuşacak kişileri ekle ve kendini seç.'],
+      [null, 'Telefon: Sohbeti aç, avatarına dokunarak göndereni seç ve mesajını gönder. Yazma araçları (mobilde) üzerinden Senaryoya ekle veya geçici Canlı deneme modunu seç. Balona basılı tutarak mesajı düzenle.'],
+      ['script', 'Konuşma: Mesaj Ekle ile akışı düzenle ve Oynat ile önizle.'],
+      ['settings', 'Görünüm: Temayı, balonları ve telefon saatini düzenle.'],
+      ['project', 'Proje: Üstteki ✓, bu cihazda kaydedildi demektir. Proje Dosyasını İndir ile düzenlenebilir yedeğini kaydet.'],
+      [null, 'Çıktı Al: Sohbetin görselini indir. Tam ekran ile kayıt görünümüne geç; çıkmak için saate çift dokun veya Esc tuşuna bas.'],
+    ].forEach(([panel, text]) => {
       const item = document.createElement('li');
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'secondary'; button.textContent = text;
-      button.addEventListener('click', () => onNavigate?.(panel));
-      item.append(button); guide.append(item);
+      if (panel && onNavigate) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'secondary'; button.textContent = text;
+        button.addEventListener('click', () => onNavigate(panel));
+        item.append(button);
+      } else item.textContent = text;
+      guide.append(item);
     });
     help.prepend(guide);
   }

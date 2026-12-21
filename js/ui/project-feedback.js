@@ -51,7 +51,15 @@ export function initProjectFeedback() {
   status.className = 'project-save-status';
   status.setAttribute('role', 'status');
   status.setAttribute('aria-live', 'polite');
+  const indicator = document.createElement('span');
+  indicator.className = 'project-save-indicator';
+  indicator.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span');
+  label.className = 'project-save-label';
+  status.append(indicator, label);
   bar.append(status);
+  const projectButton = bar.querySelector('[data-workspace-action="project"]');
+  projectButton?.setAttribute('aria-describedby', status.id);
   const details = document.createElement('p');
   details.id = 'projectSaveError';
   details.className = 'project-save-error';
@@ -67,7 +75,8 @@ export function initProjectFeedback() {
   details.after(retry);
   const unsubscribe = storage.subscribeSaveStatus((result) => {
     const labels = { idle: 'Henüz kaydedilmedi', saving: 'Kaydediliyor…', saved: 'Bu cihazda kaydedildi', error: 'Kaydedilemedi · Proje bölümüne bakın' };
-    status.textContent = labels[result.status];
+    label.textContent = labels[result.status];
+    status.title = labels[result.status];
     status.dataset.saveState = result.status;
     details.hidden = retry.hidden = result.status !== 'error';
     details.textContent = result.status === 'error' ? 'Bu cihazda kayıt yapılamadı. Depolama dolu veya kapalı olabilir. Çalışmanızı korumak için Proje Dosyasını İndir seçeneğini kullanın.' : '';

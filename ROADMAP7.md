@@ -46,9 +46,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 66. **Efor** — Orta.
 
-- [ ] Çalışma çubuğunu daralt. Proje ve çıktı eylemlerini erişilebilir tut. Simülasyondaki sekmelerle düzenleyicinin araçlarını görsel olarak ayır.
-- [ ] Yinelenen “Oynatmaya hazır” bilgisini kaldır. Akıştaki bekleme, yazıyor ve katılma olaylarını daha dar satırlarda göster. Sürüklemeye alternatif sıralama düğmelerini koru.
-- [ ] İlk kullanım yardımını güncel düğme adlarına uyarla. Önizleme ve kayıt sırasında konuşmacı şeridini gizle.
+- [x] Çalışma çubuğunu daralt. Proje ve çıktı eylemlerini erişilebilir tut. Simülasyondaki sekmelerle düzenleyicinin araçlarını görsel olarak ayır.
+- [x] Yinelenen “Oynatmaya hazır” bilgisini kaldır. Akıştaki bekleme, yazıyor ve katılma olaylarını daha dar satırlarda göster. Sürüklemeye alternatif sıralama düğmelerini koru.
+- [x] İlk kullanım yardımını güncel düğme adlarına uyarla. Önizleme ve kayıt sırasında konuşmacı şeridini gizle.
 
 **Kabul** — 390 × 844 ekranda mevcut Felsefe Grubu örneğinin ilk yedi olayı kaydırmadan okunabilsin. 320 px genişlikte ve yatay ekranda yazarken etkin kişi, mesaj alanı ve gönder düğmesi erişilebilir kalsın.
 

@@ -9,6 +9,8 @@ export function initSpeakerPalette() {
   const list = $('recentSpeakers'), picker = $('composerSender'), input = $('liveInput');
   const panel = $('speakerSearchPanel'), search = $('speakerSearchInput'), results = $('speakerSearchResults');
   const toggle = $('searchSpeakers');
+  const more = $('composerMore'), options = $('composerOptions'), mode = $('composerMode');
+  const tools = list?.closest('.scenario-composer-tools');
   if (!list || !picker || !panel || !search || !results || !toggle) return;
   recents.clear();
   const listeners = [];
@@ -29,6 +31,19 @@ export function initSpeakerPalette() {
   const closeSearch = () => {
     panel.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
+  };
+  const closeOptions = () => {
+    tools?.classList.remove('options-open');
+    more?.setAttribute('aria-expanded', 'false');
+  };
+  const syncMode = () => {
+    if (!more || !mode) return;
+    const isLive = mode.value === 'live';
+    more.dataset.mode = mode.value;
+    more.title = 'Yazma araçları · ' + (isLive ? 'Canlı deneme' : 'Senaryoya ekle');
+    more.setAttribute('aria-description', isLive ? 'Canlı deneme' : 'Senaryoya ekle');
+    const caption = more.querySelector('span');
+    if (caption) caption.textContent = isLive ? 'Canlı' : '⋯';
   };
   function choose(name, e) {
     picker.value = name;
@@ -83,14 +98,17 @@ export function initSpeakerPalette() {
     const shown = [...new Set([selected(), ...(recents.get(target()) || []), ...history, ...available])]
       .filter(n => available.includes(n)).slice(0, 5);
     list.replaceChildren(...shown.map(n => chip(n)));
+    if (list.firstElementChild?.dataset.speaker === selected()) list.scrollLeft = 0;
     // Keyboard selection does not lose focus when chips are re-ordered.
     if (active) [...list.children].find(b => b.dataset.speaker === active)?.focus({ preventScroll: true });
     if (!panel.hidden) renderSearch();
+    syncMode();
   }
   // A pointer user composing a message retains input focus across speaker changes.
   on(toggle, 'pointerdown', preserveKeyboard);
   on(toggle, 'click', () => {
     if (!panel.hidden) { closeSearch(); return; }
+    closeOptions();
     panel.hidden = false;
     toggle.setAttribute('aria-expanded', 'true');
     search.value = '';
@@ -99,6 +117,21 @@ export function initSpeakerPalette() {
   });
   on($('closeSpeakerSearch'), 'click', () => { closeSearch(); input?.focus(); });
   on(search, 'input', renderSearch);
+  on(more, 'pointerdown', preserveKeyboard);
+  on(more, 'click', () => {
+    if (tools?.classList.contains('options-open')) { closeOptions(); return; }
+    closeSearch();
+    tools?.classList.add('options-open');
+    more.setAttribute('aria-expanded', 'true');
+  });
+  on(options, 'keydown', e => {
+    if (e.key === 'Escape' && tools?.classList.contains('options-open')) {
+      e.preventDefault();
+      closeOptions();
+      more?.focus();
+    }
+  });
+  on(mode, 'change', syncMode);
   const undo = $('composerUndo'), redo = $('composerRedo');
   function syncHistory() {
     const status = getHistoryStatus();
@@ -110,6 +143,9 @@ export function initSpeakerPalette() {
   on(undo, 'click', () => undoLast({ silent: true }));
   on(redo, 'click', () => redoLast({ silent: true }));
   on(document, 'history:change', syncHistory);
+  on(document, 'recording:change', event => {
+    if (event.detail.active) { closeSearch(); closeOptions(); }
+  });
   syncHistory();
   on(panel, 'keydown', e => { if (e.key === 'Escape') { e.preventDefault(); closeSearch(); toggle.focus(); } });
   on(picker, 'change', () => { remember(selected()); render(); });
@@ -118,7 +154,13 @@ export function initSpeakerPalette() {
   const unsub = state.subscribe((path, detail) => {
     if (!path) recents.clear();
     if (detail?.removedId) recents.delete(detail.removedId);
-    if (!path || path === 'conversations.activeId' || path === 'conversations') { closeSearch(); render(); }
+    if (!path || path === 'conversations.activeId' || path === 'conversations' || path === 'interactive.mode') {
+      closeSearch(); closeOptions(); render();
+    }
+    if (path === 'player.playback' && tools?.closest('.phone')?.classList.contains('scenario-preview-playing')) {
+      closeSearch(); closeOptions();
+      if (tools.contains(document.activeElement)) document.activeElement.blur();
+    }
   });
   render();
   dispose = () => { listeners.forEach(fn => fn()); unsub(); };
