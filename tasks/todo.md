@@ -1,3 +1,15 @@
+## Faz 68 — Uzun PNG ve seri görseller
+
+- [x] Salt okunur sohbet çıktısı modeli: senaryonun tamamı, canlı geçmiş ve seçili aralık; gönderenler, saatler, yanıtlar, tepkiler.
+- [x] Mesaj sınırlarına göre sayfa planı: uzun PNG, 9:16, 4:5 ve düşük bellek için numaralı seri; çok uzun balon için anlaşılır alternatif.
+- [x] Canlı DOM'u değiştirmeyen, sırayla PNG üreten ve temizlenen dışa aktarma yüzeyi. Medya/iptal/hata koruması.
+- [x] Çıktı Al seçenekleri, önizleme ve sayfa gezintisi, PNG/seri indirme ve mevcut kopyalama/paylaşma.
+- [x] 100 mesajlık 9:16 ve 4:5 gerçek tarayıcı çıktısı, aralık, uzun PNG, bozuk medya/iptal, kaydırma ve proje bütünlüğü.
+- [x] Otomatik testler, PWA/portable derleme.
+- [ ] GitHub Pages yayın doğrulaması (PR ve yayın iş akışında izlenir).
+
+Doğrulama: 40 dosya / 548 test; %84,25 satır kapsamı. PWA ve tek HTML derlemeleri başarılı. 390×844 Chromium: 100 mesaj 9:16 oranında 13, 4:5 oranında 21 PNG; iki ZIP sağlam, tüm mesajlar OCR ile 1–100 sırasında doğrulandı, dokuz tepki doğru balonlarda, hiçbir satır kesilmedi. 10–30 aralığı tek uzun PNG, tam uzun çıktı 2 sayfa, mevcut ekran tek PNG. İptalde proje, DOM ve kaydırma değişmedi. Bozuk fotoğraf için yer tutucu uyarısı, sığmayan balon için uzun PNG önerisi, 1× düşük bellek çıktısı doğrulandı. 390×844 ve 1280×900 açık/koyu tema arayüzünde taşma yok. Fiziksel Android/iOS ve gerçek düşük bellek koşulları henüz denenmedi.
+
 ## Faz 67 — Mobil ekranı sadeleştir
 
 - [x] Mobil proje/çıktı araçlarını tek sıra, erişilebilir ve kompakt hale getir; kayıt durumunu koru.
@@ -6,7 +18,7 @@
 - [x] İlk kullanım metinlerini ve temiz önizleme davranışını güncelle.
 - [x] 390×844 ilk yedi olay, 320 ve yatay klavye, masaüstü ve PNG regresyonlarını doğrula.
 - [x] Test, PWA/portable derleme.
-- [ ] GitHub Pages yayın doğrulaması.
+- [x] GitHub Pages yayın doğrulaması. (PR #81, 3be21c9)
 
 Doğrulama: 35 dosya / 502 test; %83,9 satır kapsamında tüm testler başarılı. Mobil üst/alt çubuk 48/46 px; konuşmacı araçları 51 px. 390×844 Konuşma akışında ilk 7 olay kaydırmadan görünür (7. kartın altı 727 px, sabit araç çubuğu 779 px). 320×640, 390×844, 844×390, 1280×900 Chromium; arama, VisualViewport klavye benzetimi, aktif gönderen, mesaj düzenleme/yanıt/tepki, geri alma ve yeniden yükleme. Oynatma ve kayıt esnasında araçlar gizlenir. Fiziksel klavye henüz denenmedi.
 

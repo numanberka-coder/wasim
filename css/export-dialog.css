@@ -1,0 +1,101 @@
+/* Output controls stay outside the captured phone. */
+.image-export-modal.app-modal {
+  max-width: 500px;
+  max-height: min(90dvh, 900px);
+  background: #17242e;
+  color: #e8f0f5;
+}
+.image-export-modal .app-modal-title { color: inherit; font-size: 18px; }
+.image-export-body, .export-options, .export-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.image-export-modal [hidden] { display: none !important; }
+.export-field { display: grid; gap: 5px; min-width: 0; }
+.export-field label { font-size: 13px; color: #c7d3df; }
+.export-field select, .export-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  background: #23323e;
+  color: #f2f5f8;
+  border: 1px solid #597086;
+}
+.export-field select {
+  appearance: auto;
+  color-scheme: dark;
+  text-overflow: ellipsis;
+  padding-right: 12px;
+  background-image: none;
+}
+.export-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.export-action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.export-action-row button { flex: 1 1 auto; min-height: 44px; white-space: normal; }
+.image-export-modal button.secondary { background: #293b49; color: #f0f5f9; border-color: #597086; }
+.image-export-modal button:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+.image-export-modal .app-modal-actions button { min-height: 44px; }
+.export-hint { color: #c7d3df; font-size: 13px; }
+.export-hint:empty { display: none; }
+.export-error, .export-warning {
+  border: 1px solid #ad725f;
+  color: #ffe2d8;
+  background: #472f30;
+  padding: 9px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.export-warning { background: #3b382d; color: #fff0bd; border-color: #8e8051; }
+.export-warning p + p { margin-top: 7px; }
+#exportProgress { width: 100%; height: 8px; accent-color: #25d366; }
+.export-result {
+  border-top: 1px solid #536574;
+  padding-top: 12px;
+}
+.image-export-modal .export-preview {
+  max-height: 46dvh;
+  min-height: 48px;
+  width: 100%;
+  object-fit: contain;
+}
+.export-page-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.export-page-nav button { min-height: 44px; padding-inline: 8px; }
+#exportPageStatus { text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) {
+  .image-export-overlay.app-modal-overlay { padding: 12px; }
+  .image-export-modal.app-modal { padding: 14px; max-height: 92dvh; }
+  .export-page-nav { gap: 5px; }
+  .export-page-nav button { font-size: 12px; padding-inline: 6px; }
+}
+
+/* Editor theme is independent of the phone's exported theme. */
+body.theme-light .image-export-modal.app-modal {
+  background: #f5f8fb;
+  color: #203348;
+}
+body.theme-light .image-export-modal .export-field label,
+body.theme-light .image-export-modal .export-hint { color: #40566b; }
+body.theme-light .image-export-modal .export-field select,
+body.theme-light .image-export-modal .export-field input {
+  background: #fff;
+  color: #203348;
+  border-color: #8aa1b6;
+}
+body.theme-light .image-export-modal button.secondary {
+  background: #e0e9f1;
+  color: #234056;
+  border-color: #92a8bc;
+}
+body.theme-light .image-export-modal .export-field select { color-scheme: light; }
+body.theme-light .image-export-modal .export-result { border-color: #a7bacb; }
+body.theme-light .image-export-modal .export-error {
+  color: #812734;
+  background: #fde9e9;
+  border-color: #c88a8f;
+}
+body.theme-light .image-export-modal .export-warning {
+  color: #684715;
+  background: #fff3d6;
+  border-color: #bea05d;
+}

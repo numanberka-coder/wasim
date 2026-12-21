@@ -1,0 +1,77 @@
+/* Resolve real phone CSS without showing or focusing the capture stage.
+   display:none or opacity:0 would produce a blank canvas. */
+.export-stage {
+  position: fixed;
+  left: -100000px;
+  top: 0;
+  pointer-events: none;
+  z-index: -2147483647;
+}
+.export-stage .phone {
+  margin: 0 !important;
+  transform: none !important;
+  transition: none !important;
+  flex-shrink: 0 !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+.export-stage .phone *,
+.export-stage .phone *::before,
+.export-stage .phone *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.export-stage .msg-row,
+.export-stage .msg-reaction {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.export-stage .export-document {
+  border: 0 !important;
+  border-radius: 0 !important;
+  display: flex !important;
+  overflow: hidden;
+}
+.export-stage .export-document::before,
+.export-stage .export-document::after {
+  display: none !important;
+}
+.export-stage .export-document .status-bar,
+.export-stage .export-document .chat-header {
+  display: flex !important;
+  flex-shrink: 0 !important;
+}
+.export-stage .export-document .phone-chat-detail {
+  display: flex !important;
+  visibility: visible !important;
+  min-height: 0;
+  overflow: hidden;
+}
+.export-stage .export-document .chat-body {
+  /* Exactly the same non-collapsing row layout for measure and capture.
+     Reaction chips occupy their existing row-bottom padding. */
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  min-height: 0;
+}
+.export-stage .export-document .chat-body > * {
+  flex: none;
+  min-width: 0;
+}
+.export-stage .export-media-placeholder {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 60px;
+  width: 154px;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 7.5px;
+  background: rgba(0,0,0,.16);
+  color: var(--wa-text);
+  text-align: center;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

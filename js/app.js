@@ -25,6 +25,7 @@ import { initMobile, registerMobileCallback, returnToPreview } from './ui/mobile
 import { initHighlight, SyntaxHighlight } from './ui/highlight.js';
 import { initUiIcons } from './ui/ui-icons.js';
 import { openModal, confirmModal } from './ui/modal.js';
+import { openImageExport } from './ui/export-dialog.js';
 import { surfaceManager } from './ui/surface-manager.js';
 import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/history.js';
 
@@ -35,7 +36,7 @@ import { initPhoneShell, showPhoneChatDetail, stopPhoneMotion } from './phone/ap
 import { initMessageEditor } from './phone/message-editor.js';
 import { applyWallpaper, setWallpaperPreset, setWallpaperColor, setWallpaperImage, clearWallpaper } from './phone/wallpaper.js';
 import { applyAllTypography, setFontSize, setLineHeight, setBubbleSize, setBubblePaddingY } from './phone/typography.js';
-import { addMessage, clearChat, rebuildChat, updateAllTicks, materializeAllMessages, regenerateMessageTimes, updateMessageTimesInDOM, scrollToBottom } from './phone/messages.js';
+import { addMessage, clearChat, rebuildChat, updateAllTicks, regenerateMessageTimes, updateMessageTimesInDOM, scrollToBottom } from './phone/messages.js';
 
 
 // Feature Modules
@@ -972,122 +973,16 @@ function syncScaleButtons(scale) {
 
 // === SCREENSHOT ===
 
-/** Render the phone preview to a canvas (materialize + scale-reset). */
-async function renderPhoneCanvas() {
-  const phone = document.querySelector('.phone');
-  if (!phone) return null;
-  stopPhoneMotion();
-
-  // Virtualize edilmiş mesajları materialize et
-  materializeAllMessages();
-
-  const html2canvas = window.html2canvas;
-
-  // Geçici olarak ölçeği sıfırla — export temiz olsun
-  const currentScale = phone.style.transform;
-  phone.style.transform = 'none';
-  phone.classList.add('exporting');
-  try {
-    return await html2canvas(phone, {
-      backgroundColor: null,
-      scale: 2, // Retina kalite
-      useCORS: true,
-      allowTaint: true,
-      logging: false,
-    });
-  } finally {
-    phone.style.transform = currentScale;
-    phone.classList.remove('exporting');
-  }
-}
-
-function canvasToBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-}
-
-/** Can the browser share an image file via the Web Share API? */
-function canShareImageFile() {
-  try {
-    return !!(navigator.canShare && navigator.canShare({
-      files: [new File([new Blob()], 'wa.png', { type: 'image/png' })],
-    }));
-  } catch {
-    return false;
-  }
-}
-
-function downloadCanvas(canvas) {
-  const link = document.createElement('a');
-  link.download = `whatsapp_screenshot_${Date.now()}.png`;
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-  showSuccess('İndirildi');
-  trackUsage('screenshot', { action: 'download' });
-}
-
-async function copyCanvasToClipboard(canvas) {
-  try {
-    if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
-      throw new Error('clipboard unsupported');
-    }
-    const blob = await canvasToBlob(canvas);
-    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-    showSuccess('Panoya kopyalandı');
-    trackUsage('screenshot', { action: 'copy' });
-  } catch {
-    showError('Panoya kopyalanamadı, indiriliyor');
-    downloadCanvas(canvas);
-  }
-}
-
-async function shareCanvas(canvas) {
-  try {
-    const blob = await canvasToBlob(canvas);
-    const file = new File([blob], 'whatsapp.png', { type: 'image/png' });
-    await navigator.share({ files: [file] });
-    trackUsage('screenshot', { action: 'share' });
-  } catch (err) {
-    if (err && err.name === 'AbortError') return; // kullanıcı iptal etti
-    showError('Paylaşılamadı');
-  }
-}
-
-/** Export sheet: preview + Kopyala / Paylaş / İndir. */
-function openExportModal(canvas) {
-  markOnboardingGoal('firstScreenshot');
-
-  const wrap = document.createElement('div');
-  const img = document.createElement('img');
-  img.className = 'export-preview';
-  img.alt = 'Ekran görüntüsü önizleme';
-  img.src = canvas.toDataURL('image/png');
-  wrap.appendChild(img);
-
-  const buttons = [
-    { label: 'Panoya Kopyala', icon: 'copy', className: '', onClick: () => copyCanvasToClipboard(canvas) },
-  ];
-  if (canShareImageFile()) {
-    buttons.push({ label: 'Paylaş', icon: 'share', className: 'secondary', onClick: () => shareCanvas(canvas) });
-  }
-  buttons.push({ label: 'İndir', icon: 'download', className: 'secondary', onClick: () => downloadCanvas(canvas) });
-
-  const res = openModal({ title: 'Ekran Görüntüsü', bodyNode: wrap, buttons });
-  res.card.classList.add('export-modal');
-}
-
-async function takeScreenshot() {
-  const phone = document.querySelector('.phone');
-  if (!phone) return;
-  try {
-    showToast('Ekran görüntüsü hazırlanıyor...');
-    const canvas = await renderPhoneCanvas();
-    if (!canvas) return;
-    trackUsage('screenshot', { source: isRecordingViewActive() ? 'phone_only' : 'action_bar' });
-    openExportModal(canvas);
-  } catch (err) {
-    console.error('Screenshot error:', err);
-    showError('Ekran görüntüsü alınamadı: ' + err.message);
-  }
+/** Output is prepared from a read-only snapshot; the live phone is untouched. */
+function takeScreenshot() {
+  const source = isRecordingViewActive() ? 'phone_only' : 'action_bar';
+  return openImageExport({
+    onSuccess: ({ scope, format, pages } = {}) => {
+      markOnboardingGoal('firstScreenshot');
+      trackUsage('screenshot', { source, scope, format, pages });
+    },
+    onUsage: (action, metadata = {}) => trackUsage('screenshot', { action, pages: metadata.pages }),
+  });
 }
 
 // === SCENE MANAGEMENT ===
@@ -1504,7 +1399,7 @@ function openOnboarding(force = false) {
     },
     {
       title: 'Önizle, kaydet ve paylaş',
-      description: 'Konuşma bölümünde Mesaj Ekle ile akışı düzenle, Oynat ile önizle. Görünüm ile stilini değiştir. Çıktı Al ile görseli, Proje → Proje Dosyasını İndir ile düzenlenebilir yedeğini kaydet.',
+      description: 'Konuşma bölümünde Mesaj Ekle ile akışı düzenle, Oynat ile önizle. Görünüm ile stilini değiştir. Çıktı Al ile mevcut ekranı, uzun PNG veya görsel serisini seç. Proje → Proje Dosyasını İndir ile düzenlenebilir yedeğini kaydet.',
       nextLabel: 'Başla'
     }
   ];

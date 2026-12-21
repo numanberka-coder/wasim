@@ -58,9 +58,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 67. **Efor** — Büyük.
 
-- [ ] “Çıktı Al” içinde mevcut ekran, tüm konuşma ve seçili mesaj aralığı seçeneklerini sun. Uzun PNG, 9:16 ve 4:5 ekle.
-- [ ] Sayfa sonlarını balon sınırlarına göre belirle. Tek balon sayfadan uzunsa devam işaretli bölme veya uzun PNG seçeneği sun. Önizlemede sayfa sayısını göster.
-- [ ] Görselleri parça parça üret. Cihazın tek görsel sınırı aşılırsa numaralı seri öner. Düşük bellek, yüklenmeyen medya ve iptal durumlarında projeyi koru.
+- [x] “Çıktı Al” içinde mevcut ekran, tüm konuşma ve seçili mesaj aralığı seçeneklerini sun. Uzun PNG, 9:16 ve 4:5 ekle.
+- [x] Sayfa sonlarını balon sınırlarına göre belirle. Tek balon sayfadan uzunsa devam işaretli bölme veya uzun PNG seçeneği sun. Önizlemede sayfa sayısını göster.
+- [x] Görselleri parça parça üret. Cihazın tek görsel sınırı aşılırsa numaralı seri öner. Düşük bellek, yüklenmeyen medya ve iptal durumlarında projeyi koru.
 
 **Kabul** — 100 mesajlık örneği iki oranda dışa aktar. Mesajlar ve tepkiler doğru sırada, eksiksiz ve tekrarsız olsun. Düzenleme araçları görünmesin. Çıktı sonrası sohbetin kaydırma konumu değişmesin.
 
