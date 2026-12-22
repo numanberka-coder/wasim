@@ -1,3 +1,20 @@
+## Faz 70 — Görsel zaman çizelgesi
+
+- [x] Olay kimliklerine bağlı kalıcı başlangıç boşluğu/süre ayarları; senaryo sırası, bağımlılıklar, JSON ve geçmiş uyumu.
+- [x] Seçili aralıktan oynatma ve döngü; konum ve temiz sahne yeniden kurma; duraklatma ve sohbet değişimi.
+- [x] Erişilebilir zaman cetveli, imleç, zoom, seçim, sürükleme ve sayısal düzenleme; mobil/masaüstü entegrasyonu.
+- [x] 1→3 sn bekleme, +2 sn sonraki olaylar, geri al/yinele, hız ayarından bağımsız manuel değer, tepki/yanıt ve döngü doğrulaması.
+- [x] Tam otomatik test, PWA ve portable build, tarayıcı kabul turu.
+- [ ] GitHub Pages yayını ve canlı doğrulama.
+
+Tasarım: Olay sırası değişmez; başlangıç boşluğunu veya süreyi düzenlemek sonraki olayları öteler. Sabit bekleme/yazıyor komutları korunur, manuel değerler satır kimliğine bağlanır. Nümerik girişler dokunmatik/klavye alternatifi; her onay veya tamamlanan sürükleme tek geri alma adımı. Aralık oynatma ve döngü aynı deterministik zaman modelini kullanır.
+
+### Faz 70 kabul doğrulaması
+
+44 test dosyası, 590/590 başarılı; %85,03 satır kapsamı. PWA ve tek HTML derlemeleri başarılı.
+
+Chromium 143: 320×640, 390×844, 844×390 ve 1280×900; ayrıca 390/1280 genişlikte açık tema. Tümünde modal ve sayfa yatay taşma kontrolünden geçti. Nietzsche’nin cevabından önceki 1000 ms bekleme 3000 ms yapılınca sonraki olaylar tam 2000 ms kaydı; tek geri al/yinele ve yeniden yükleme doğrulandı. Masaüstünde süre ve başlangıç sürükleme, 390 px dokunmatik benzetimde süre tutamacı, yakınlaştırma, tepki çakışması reddi, hız değişiminden bağımsız manuel süre/boşluk ve üç döngüden sonra duraklatma (yinelenen mesaj yok) doğrulandı. Olay sırası korunur; sabit başlangıç ayarı önceki olaydan sonraki boşluğu sabitler. Fiziksel Android/iOS ve ekran okuyucu kabulü ayrıca gerekir.
+
 ## Faz 69 — Tekrarlanabilir oynatma ve video deneyi
 
 - [x] Tek bir senaryo + hız/jitter ayarı için deterministik olay başlangıcı, süresi, otomatik yazıyor ve bekleme aralıkları; mesaj saati ayrı.
@@ -6,7 +23,7 @@
 - [x] Salt okunur, 15 saniyelik 9:16 video deneyi; tarayıcıda desteklenen MP4/WebM, önizleme/indirme, iptal ve temizleme.
 - [x] Örnek senaryo 8. saniye eşitliği; gerçek tarayıcı 15 saniye kayıt, biçim/boyut/duration/bellek ölçümleri; masaüstü ve mobil Chromium benzetimi. Fiziksel cihaz açık kabul.
 - [x] Otomatik testler, PWA/portable derlemeleri.
-- [ ] Pages yayını ve canlı doğrulama (PR üzerinden izlenir).
+- [x] Pages yayını ve canlı doğrulama (PR #83, 922cb83; canlı MP4 15,015 sn).
 
 ### Deney sonuçları — 22 Aralık 2026
 

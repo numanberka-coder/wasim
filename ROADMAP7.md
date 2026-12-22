@@ -80,9 +80,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 69. **Efor** — Büyük.
 
-- [ ] Zaman cetveli, oynatma imleci, yakınlaştırma, buradan oynat ve seçimi döngüye al kontrollerini ekle.
-- [ ] Olay başlangıcını ve süresini sürükleyerek veya sayı girerek düzenle. Bağımlı olayları koru. Bir tepki hedef mesajdan önceye taşınamasın.
-- [ ] Kullanıcının elle girdiği süreleri otomatik hız ayarlarından koru. Her hareketi tek adımda geri alınabilir yap.
+- [x] Zaman cetveli, oynatma imleci, yakınlaştırma, buradan oynat ve seçimi döngüye al kontrollerini ekle.
+- [x] Olay başlangıcını ve süresini sürükleyerek veya sayı girerek düzenle. Bağımlı olayları koru. Bir tepki hedef mesajdan önceye taşınamasın.
+- [x] Kullanıcının elle girdiği süreleri otomatik hız ayarlarından koru. Her hareketi tek adımda geri alınabilir yap.
 
 **Kabul** — Nietzsche’nin cevabından önceki sessizliği 1 saniyeden 3 saniyeye çıkar. Sonraki olaylar 2 saniye ötelenir. Geri alındığında eski zamanlar eksiksiz döner.
 

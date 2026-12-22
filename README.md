@@ -3,7 +3,7 @@
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
 Son güncelleme: 2026-12-22
-Güncel çalışma: Faz 69 tekrarlanabilir oynatma ve video deneyi. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Güncel çalışma: Faz 70 görsel zaman çizelgesi. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -18,7 +18,7 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 
 1. **Kişiler** bölümünde kişileri ekleyin ve kendinizi “Ben” olarak seçin.
 2. **Konuşma → Mesaj Ekle** ile göndereni ve metni seçin. Kartlar doğrudan ortak konuşmayı değiştirir; ayrı aktarım adımı yoktur. Diğer mesaj türleri formdan, metin düzenleyici ve interaktif araçlar yerel **Gelişmiş** alanlarından açılır.
-3. **Önizlemeyi Oynat** güncel konuşmayı başlatır. **Duraklat/Devam Et** geçen süreyi korur; **Baştan Oynat** aynı zaman planını baştan başlatır. **Konuşma → Oynatma → Zamana git** ile bir saniyeyi inceleyin.
+3. **Önizlemeyi Oynat** güncel konuşmayı başlatır. **Duraklat/Devam Et** geçen süreyi korur; **Baştan Oynat** aynı zaman planını baştan başlatır. **Konuşma → Oynatma → Zaman Çizelgesi** ile sahne zamanını düzenleyin; hızlı **Zamana git** kontrolüyle belirli bir saniyeyi inceleyin.
 4. **Görünüm** ile tema, duvar kâğıdı, yazı boyutu ve telefon üst çubuğunu değiştirin. Küçük canlı örnek değişiklikleri gösterir.
 5. **Proje** kayıtlı projeleri ve düzenlenebilir JSON dosyalarını yönetir. **Çıktı Al** görsel üretir; uygulamanın çalışma çubukları görsele girmez.
 
@@ -34,7 +34,9 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 
 Aynı senaryo, konuşmacı ve hız ayarları aynı olay zamanlarını üretir. Otomatik yazıyor süresi ve gecikme değişimi sahneye göre sabittir; balonlardaki saat, oynatma süresinden bağımsızdır. `@wait 1000` veya **Bekleme** olayı normal otomatik aralara ek olarak tam 1 saniye sessiz bekleme ekler. Zamana gitme, tamamlanmış olayları yeniden kurar ve duraklatır.
 
-**Çıktı Al → Video deneyi · 15 sn** senaryonun ilk 15 saniyesini 360 × 640 (9:16), sessiz ve hedef 24 kare/sn olarak kaydeder. Kısa senaryoda son görünüm tutulur. MP4 ve WebM seçenekleri tarayıcının kendi desteğine göre listelenir; kodlayıcı sonradan hata verebilir. Kayıt sırasında sekme açık kalmalı. Video deneyi mevcut sohbeti ve projeyi değiştirmez; zaman çizelgesi düzenleme ve tam sahne video çıktısı sonraki fazlardadır.
+**Zaman Çizelgesi** cetvelinde olayları seçin, yakınlaştırın ve oynatma imlecini istediğiniz saniyeye taşıyın. Olayın başlangıcını/süresini sürükleyerek veya saniye alanlarına değer girip uygulayarak düzenleyin. Olay sırası korunur; sonraki olaylar aynı miktarda kayar. Elle belirlenen süre ve önceki olaydan sonraki boşluk otomatik hız değişiminden etkilenmez; daha önceki otomatik süreler mutlak başlangıcı kaydırabilir. Her düzenleme tek adımda geri alınabilir. Belirli bir başlangıçtan oynatabilir veya seçtiğiniz başlangıç–bitiş aralığını döngüye alabilirsiniz. Duraklatmak döngüyü durdurur; normal devam sahnenin sonuna kadar oynatır.
+
+**Çıktı Al → Video deneyi · 15 sn** senaryonun ilk 15 saniyesini 360 × 640 (9:16), sessiz ve hedef 24 kare/sn olarak kaydeder. Kısa senaryoda son görünüm tutulur. MP4 ve WebM seçenekleri tarayıcının kendi desteğine göre listelenir; kodlayıcı sonradan hata verebilir. Kayıt sırasında sekme açık kalmalı. Video deneyi mevcut sohbeti ve projeyi değiştirmez; tam sahne video çıktısı sonraki fazdadır.
 
 Üst çubuktaki kayıt durumu (mobilde ✓) gerçek cihaz depolama sonucunu gösterir. Kaydetme hatası olduğunda açıklama görünür kalır. “Bu cihazda kaydedildi” bulut yedeği değildir; önemli çalışmalarınızın proje dosyasını indirin. Genel Basit/Pro ayrımı kaldırılmıştır; bütün özellikler ilgili bölümde erişilebilir.
 

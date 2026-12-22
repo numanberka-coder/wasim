@@ -65,6 +65,29 @@ export function normalizeLineTimes(ids, times) {
   return result;
 }
 
+// Manual playback offsets/durations are separate from the message wall clock.
+// Limit each authored interval to one hour (the @wait/@typing command limit).
+export const MAX_TIMING_MS = 3600000;
+export const isTimingMs = value => Number.isSafeInteger(value) && value >= 0 && value <= MAX_TIMING_MS;
+
+export function normalizeLineTimings(ids, timings) {
+  const result = {};
+  if (!timings || typeof timings !== 'object') return result;
+  for (const id of ids || []) {
+    if (typeof id !== 'string' || !Object.hasOwn(timings, id)) continue;
+    const value = timings[id];
+    if (!value || typeof value !== 'object') continue;
+    const normalized = {};
+    for (const key of ['gapBeforeMs', 'durationMs']) {
+      if (Object.hasOwn(value, key) && isTimingMs(value[key])) normalized[key] = value[key];
+    }
+    if (Object.keys(normalized).length) {
+      Object.defineProperty(result, id, { value: normalized, enumerable: true, configurable: true, writable: true });
+    }
+  }
+  return result;
+}
+
 export function resolveMessageTarget(key, all, excludeId = null) {
   if (!key) return null;
   const stableId = referenceId(key);
