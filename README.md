@@ -2,8 +2,8 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-12-21
-Güncel çalışma: Faz 68 uzun PNG ve seri görseller. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Son güncelleme: 2026-12-22
+Güncel çalışma: Faz 69 tekrarlanabilir oynatma ve video deneyi. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -18,7 +18,7 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 
 1. **Kişiler** bölümünde kişileri ekleyin ve kendinizi “Ben” olarak seçin.
 2. **Konuşma → Mesaj Ekle** ile göndereni ve metni seçin. Kartlar doğrudan ortak konuşmayı değiştirir; ayrı aktarım adımı yoktur. Diğer mesaj türleri formdan, metin düzenleyici ve interaktif araçlar yerel **Gelişmiş** alanlarından açılır.
-3. **Önizlemeyi Oynat** güncel konuşmayı başlatır. **Duraklat/Devam Et** konumu korur; **Baştan Oynat** yeniden başlatır.
+3. **Önizlemeyi Oynat** güncel konuşmayı başlatır. **Duraklat/Devam Et** geçen süreyi korur; **Baştan Oynat** aynı zaman planını baştan başlatır. **Konuşma → Oynatma → Zamana git** ile bir saniyeyi inceleyin.
 4. **Görünüm** ile tema, duvar kâğıdı, yazı boyutu ve telefon üst çubuğunu değiştirin. Küçük canlı örnek değişiklikleri gösterir.
 5. **Proje** kayıtlı projeleri ve düzenlenebilir JSON dosyalarını yönetir. **Çıktı Al** görsel üretir; uygulamanın çalışma çubukları görsele girmez.
 
@@ -29,6 +29,12 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 - Önizlemede sayfa sayısı görünür. Sayfaları tek tek PNG olarak kaydedin veya numaralı görsellerin tamamını ZIP olarak indirin.
 - Mesaj balonları ve tepkileri bölünmez. Balon sabit orana sığmıyorsa uzun PNG önerilir. Uzun PNG, güvenli tuval boyutu aşılırsa kendiliğinden numaralı seriye ayrılır.
 - Senaryo modunda tüm yazılı senaryo (oynatılmamış mesajlar dâhil), canlı denemede canlı geçmiş kullanılır. Yüklenmeyen görseller yer tutucu olarak gösterilir; düzenleme araçları çıktıya eklenmez. İptal etmek veya çıktı almak sohbeti, kaydırma konumunu ya da proje dosyasını değiştirmez.
+
+## Tekrarlanabilir oynatma ve video deneyi
+
+Aynı senaryo, konuşmacı ve hız ayarları aynı olay zamanlarını üretir. Otomatik yazıyor süresi ve gecikme değişimi sahneye göre sabittir; balonlardaki saat, oynatma süresinden bağımsızdır. `@wait 1000` veya **Bekleme** olayı normal otomatik aralara ek olarak tam 1 saniye sessiz bekleme ekler. Zamana gitme, tamamlanmış olayları yeniden kurar ve duraklatır.
+
+**Çıktı Al → Video deneyi · 15 sn** senaryonun ilk 15 saniyesini 360 × 640 (9:16), sessiz ve hedef 24 kare/sn olarak kaydeder. Kısa senaryoda son görünüm tutulur. MP4 ve WebM seçenekleri tarayıcının kendi desteğine göre listelenir; kodlayıcı sonradan hata verebilir. Kayıt sırasında sekme açık kalmalı. Video deneyi mevcut sohbeti ve projeyi değiştirmez; zaman çizelgesi düzenleme ve tam sahne video çıktısı sonraki fazlardadır.
 
 Üst çubuktaki kayıt durumu (mobilde ✓) gerçek cihaz depolama sonucunu gösterir. Kaydetme hatası olduğunda açıklama görünür kalır. “Bu cihazda kaydedildi” bulut yedeği değildir; önemli çalışmalarınızın proje dosyasını indirin. Genel Basit/Pro ayrımı kaldırılmıştır; bütün özellikler ilgili bölümde erişilebilir.
 

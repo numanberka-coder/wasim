@@ -2,6 +2,7 @@ import { openModal } from './modal.js';
 import { createExportSnapshot } from '../features/export-snapshot.js';
 import { prepareExport } from '../features/export-renderer.js';
 import { createImageZip } from '../features/export-zip.js';
+import { getVideoCapabilities, recordVideoExperiment } from '../features/video-experiment.js';
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -56,6 +57,34 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
   if (currentDialog) return currentDialog;
   const snapshot = createExportSnapshot();
   const count = snapshot.messageCount;
+  const videoCapabilities = getVideoCapabilities();
+  const imageMode = button('exportModeImage', 'Görsel');
+  const videoMode = button('exportModeVideo', 'Video deneyi · 15 sn');
+  imageMode.setAttribute('aria-pressed', 'true');
+  videoMode.setAttribute('aria-pressed', 'false');
+  const modeRow = el('div', { class: 'export-mode', role: 'group', 'aria-label': 'Çıktı türü' }, [imageMode, videoMode]);
+  const videoFormat = select('videoFormat', videoCapabilities.formats.map(item => [item.mimeType, item.label]));
+  const videoGenerate = button('videoGenerate', '15 saniyelik videoyu oluştur', false);
+  videoGenerate.type = 'submit';
+  const videoCancel = button('videoCancel', 'İptal et');
+  videoCancel.hidden = true;
+  const videoForm = el('form', { class: 'export-options', 'aria-label': 'Video deneyi seçenekleri' }, [
+    el('p', { class: 'export-hint', text: 'Senaryonun ilk 15 saniyesi, 9:16 oranında ve sessiz olarak kaydedilir. Kısa senaryolarda son görünüm süreyi tamamlar.' }),
+    field('videoFormat', 'Video biçimi', videoFormat),
+    el('p', { id: 'videoSupport', class: videoCapabilities.supported ? 'export-hint' : 'export-warning', role: 'status',
+      text: videoCapabilities.supported
+        ? 'Deneysel özellik · Bu cihazın tarayıcısı tarafından desteklenen biçimler listelenir. Kayıt tamamlanana kadar sekmeyi açık tutun.'
+        : videoCapabilities.reason || 'Bu tarayıcı video kaydını desteklemiyor. Görsel çıktı alabilirsiniz.' }),
+    el('div', { class: 'export-action-row' }, [videoGenerate, videoCancel]),
+  ]);
+  videoForm.hidden = true;
+  const previewVideo = el('video', { id: 'videoPreview', class: 'export-video-preview', controls: '', playsinline: '', preload: 'metadata', 'aria-label': 'Kaydedilen video önizlemesi' });
+  const videoDetails = el('p', { id: 'videoDetails', class: 'export-hint' });
+  const videoDownload = button('videoDownload', 'Videoyu indir', false);
+  const videoOutput = el('section', { id: 'videoOutput', class: 'export-result', 'aria-label': 'Video önizlemesi' }, [
+    previewVideo, videoDetails, el('div', { class: 'export-action-row' }, [videoDownload]),
+  ]);
+  videoOutput.hidden = true;
   const scope = select('exportScope', [
     ['screen', 'Mevcut ekran'],
     ['all', 'Tüm konuşma'],
@@ -105,9 +134,12 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     preview, pageNav, el('div', { class: 'export-action-row export-downloads' }, [download, downloadAll, copy, share]),
   ]);
   output.hidden = true;
-  const body = el('div', { class: 'image-export-body' }, [form, progressBar, status, error, warning, output]);
+  const body = el('div', { class: 'image-export-body' }, [modeRow, form, videoForm, progressBar, status, error, warning, output, videoOutput]);
   let session = null, active = null, page = 0, previewBlob = null, previewUrl = null, timestamp = '';
-  let closed = false;
+  let closed = false, mode = 'image', videoResult = null, videoUrl = null;
+  // While an aborted recording releases tracks and canvases, do not let the
+  // same sheet start a second export; late results are ignored.
+  let pendingVideo = null;
 
   function revokePreview() {
     preview.removeAttribute('src');
@@ -124,13 +156,30 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     warning.hidden = true;
     warning.replaceChildren();
   }
+  function disposeVideo() {
+    const url = videoUrl;
+    videoUrl = null;
+    videoResult = null;
+    if (url) {
+      if (!previewVideo.paused) previewVideo.pause();
+      previewVideo.removeAttribute('src');
+      previewVideo.load();
+      URL.revokeObjectURL(url);
+    }
+    videoDetails.textContent = '';
+    videoOutput.hidden = true;
+  }
+  function disposeOutputs() {
+    disposeSession();
+    disposeVideo();
+  }
   function clearError() {
     error.hidden = true;
     error.textContent = '';
   }
   function showError(err) {
     const suggestions = { long: 'Görsel oranında Uzun PNG seçip yeniden deneyin.', 'lower-scale': 'Çözünürlükte Düşük bellek (1×) seçip yeniden deneyin.' };
-    error.textContent = [err?.message || 'Görsel hazırlanamadı.', suggestions[err?.suggestion]].filter(Boolean).join(' ');
+    error.textContent = [err?.message || (mode === 'video' ? 'Video hazırlanamadı.' : 'Görsel hazırlanamadı.'), suggestions[err?.suggestion]].filter(Boolean).join(' ');
     error.hidden = false;
   }
   function refreshCount() {
@@ -149,9 +198,20 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     else countLabel.textContent = count ? `${count} mesaj` : snapshot.rows.length ? 'Yalnızca sistem olayları.' : 'Çıktı alınabilecek mesaj yok.';
   }
   function refreshButtons() {
-    scope.disabled = scale.disabled = !!active;
-    generate.disabled = !!active || (scope.value === 'range' && count === 0) || (scope.value === 'all' && !snapshot.rows.length);
-    cancel.hidden = !active;
+    const busy = !!active || !!pendingVideo;
+    imageMode.disabled = videoMode.disabled = busy;
+    imageMode.setAttribute('aria-pressed', String(mode === 'image'));
+    videoMode.setAttribute('aria-pressed', String(mode === 'video'));
+    form.hidden = mode !== 'image';
+    videoForm.hidden = mode !== 'video';
+    videoFormat.disabled = busy || !videoCapabilities.supported || !videoFormat.options.length;
+    videoGenerate.disabled = videoFormat.disabled;
+    videoCancel.hidden = !active || mode !== 'video';
+    videoDownload.disabled = busy || !videoResult;
+    videoOutput.setAttribute('aria-busy', String(busy));
+    scope.disabled = scale.disabled = busy;
+    generate.disabled = busy || (scope.value === 'range' && count === 0) || (scope.value === 'all' && !snapshot.rows.length);
+    cancel.hidden = !active || mode !== 'image';
     cancel.disabled = false;
     refreshCount();
     const total = session?.pages.length || 0;
@@ -180,14 +240,14 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     progressBar.hidden = true;
   }
   function begin(text) {
-    if (closed || active) return null;
+    if (closed || active || pendingVideo) return null;
     clearError();
     const job = new AbortController();
     active = job;
     refreshButtons();
     showProgress(text);
     // Keep a visible cancellation target for keyboard users after disabling submit.
-    cancel.focus({ preventScroll: true });
+    (mode === 'video' ? videoCancel : cancel).focus({ preventScroll: true });
     return job;
   }
   function isActive(job) { return !closed && active === job && !job.signal.aborted; }
@@ -196,24 +256,27 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     active = null;
     idleProgress(text);
     refreshButtons();
-    if (document.activeElement === cancel || !body.contains(document.activeElement)) {
-      (previewBlob ? download : generate).focus({ preventScroll: true });
+    if (document.activeElement === cancel || document.activeElement === videoCancel || !body.contains(document.activeElement)) {
+      const target = mode === 'video' ? (videoResult ? videoDownload : videoGenerate) : (previewBlob ? download : generate);
+      if (!target.disabled) target.focus({ preventScroll: true });
     }
   }
   function stop({ closing = false } = {}) {
     active?.abort();
     active = null;
-    disposeSession();
+    disposeOutputs();
     if (!closing) {
       clearError();
-      idleProgress('İptal edildi. Projeniz değişmedi.');
+      if (pendingVideo) showProgress('İptal ediliyor. Projeniz değişmedi.');
+      else idleProgress('İptal edildi. Projeniz değişmedi.');
       refreshButtons();
-      generate.focus({ preventScroll: true });
+      const target = mode === 'video' ? videoGenerate : generate;
+      if (!target.disabled) target.focus({ preventScroll: true });
     }
   }
   function updateOptions() {
-    if (active || closed) return;
-    disposeSession();
+    if (active || closed || pendingVideo) return;
+    disposeOutputs();
     clearError();
     idleProgress();
     refreshButtons();
@@ -240,7 +303,7 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
 
   async function generatePreview(event) {
     event.preventDefault();
-    if (active || closed) return;
+    if (active || closed || pendingVideo || mode !== 'image') return;
     clearError();
     const options = { scope: scope.value, format: scope.value === 'screen' ? 'screen' : format.value, scale: Number(scale.value) };
     if (options.scope !== 'screen') options.snapshot = snapshot;
@@ -315,6 +378,95 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
       if (isActive(job)) { showError(err); finish(job); }
     }
   }
+
+  function switchMode(nextMode) {
+    if (active || pendingVideo || closed || nextMode === mode) return;
+    disposeOutputs();
+    clearError();
+    idleProgress();
+    mode = nextMode;
+    refreshButtons();
+    (mode === 'video' ? videoMode : imageMode).focus({ preventScroll: true });
+  }
+
+  async function generateVideo(event) {
+    event.preventDefault();
+    if (closed || active || pendingVideo || mode !== 'video' || !videoCapabilities.supported || !videoFormat.value) return;
+    disposeOutputs();
+    const job = begin('Video hazırlanıyor…');
+    if (!job) return;
+    pendingVideo = job;
+    refreshButtons();
+    try {
+      const result = await recordVideoExperiment({
+        mimeType: videoFormat.value, signal: job.signal,
+        onProgress(info) {
+          if (!isActive(job)) return;
+          const { phase, current, total, elapsedMs, durationMs } = info;
+          if (phase === 'recording') {
+            const elapsed = Number.isFinite(elapsedMs) ? Math.min(elapsedMs, durationMs || 15000) : null;
+            showProgress(elapsed === null ? 'Video kaydediliyor…' : `Video kaydı · ${(elapsed / 1000).toFixed(1).replace('.', ',')} / 15 sn`, current, total);
+          } else {
+            showProgress(total > 0 ? `Kareler hazırlanıyor · ${current} / ${total}` : 'Kareler hazırlanıyor…', current, total);
+          }
+        },
+      });
+      if (!isActive(job)) return;
+      if (!result.blob?.size) throw new Error('Boş video üretildi. Yeniden deneyin.');
+      const mimeType = result.mimeType || result.blob.type;
+      if (!/^video\/(mp4|webm)(?:;|$)/i.test(mimeType)) throw new Error('Bu video biçimi indirilemiyor.');
+      videoResult = { ...result, mimeType };
+      videoUrl = URL.createObjectURL(result.blob);
+      previewVideo.src = videoUrl;
+      videoOutput.hidden = false;
+      const extension = mimeType.toLowerCase().startsWith('video/mp4') ? 'MP4' : 'WebM';
+      const size = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(result.blob.size / 1048576);
+      const dimensions = result.width && result.height ? `${result.width} × ${result.height} px · ` : '';
+      const recordingTime = Number.isFinite(result.elapsedMs)
+        ? ' · Kayıt işlemi ' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(result.elapsedMs / 1000) + ' sn'
+        : '';
+      videoDetails.textContent = `${dimensions}${extension} · ${size} MB${recordingTime}`;
+      const warnings = Array.from(new Set(result.warnings || []));
+      warning.replaceChildren(...warnings.map(text => el('p', { text })));
+      warning.hidden = !warnings.length;
+      pendingVideo = null;
+      finish(job, 'Video hazır.');
+    } catch (err) {
+      if (!isActive(job)) return;
+      disposeVideo();
+      showError(err);
+      pendingVideo = null;
+      finish(job);
+    } finally {
+      if (pendingVideo === job) {
+        pendingVideo = null;
+        if (!closed) {
+          idleProgress('İptal edildi. Projeniz değişmedi.');
+          refreshButtons();
+          if (!active && mode === 'video' && !videoGenerate.disabled) videoGenerate.focus({ preventScroll: true });
+        }
+      }
+    }
+  }
+
+  imageMode.addEventListener('click', () => switchMode('image'));
+  videoMode.addEventListener('click', () => switchMode('video'));
+  videoForm.addEventListener('submit', generateVideo);
+  videoFormat.addEventListener('change', updateOptions);
+  videoCancel.addEventListener('click', () => stop());
+  previewVideo.addEventListener('error', () => {
+    if (!closed && videoUrl && videoResult && mode === 'video') {
+      showError(new Error('Tarayıcı bu videoyu önizleyemiyor. Dosyayı yine de indirebilirsiniz.'));
+    }
+  });
+  videoDownload.addEventListener('click', () => {
+    if (!videoResult || active || pendingVideo) return;
+    try {
+      const ext = videoResult.mimeType.toLowerCase().startsWith('video/mp4') ? 'mp4' : 'webm';
+      downloadBlob(videoResult.blob, `sohbet-deney-${Date.now()}.${ext}`);
+      idleProgress('Video indirilmeye hazır.');
+    } catch (err) { showError(err); }
+  });
 
   form.addEventListener('submit', generatePreview);
   for (const control of [scope, format, scale, start, end]) control.addEventListener('change', updateOptions);

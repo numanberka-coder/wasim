@@ -30,3 +30,9 @@ body.theme-light .task-sample-toolbar { color: #24363e; }
   .task-sample-toolbar { flex-wrap: wrap; }
 }
 @media (max-height: 500px) { .task-sample-chat { padding: 6px 10px; } .task-sample-chat p { margin-bottom: 3px; } }
+
+.playback-seek { margin-top: 14px; border-top: 1px solid var(--wa-divider); padding-top: 12px; }
+.playback-seek-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.playback-seek-row input { min-width: 0; width: 100%; min-height: 44px; }
+.playback-seek-row button { min-height: 44px; }
+.playback-seek .hint { margin: 8px 0 0; }

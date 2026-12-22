@@ -733,7 +733,7 @@ export class StateManager {
 
     if (data.player) {
       this.data.player.speed = data.player.speed || DEFAULT_STATE.speed;
-      this.data.player.jitter = data.player.jitter || DEFAULT_STATE.jitter;
+      this.data.player.jitter = data.player.jitter ?? DEFAULT_STATE.jitter;
     }
 
     this.data.conversations = normalizeConversations(

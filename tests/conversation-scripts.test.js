@@ -153,3 +153,29 @@ describe('conversation editor isolation', () => {
     }
   });
 });
+
+describe('authored silent interval', () => {
+  beforeEach(() => {
+    state.reset();
+    document.body.innerHTML = new DOMParser().parseFromString(markup, 'text/html').body.innerHTML;
+    el('scriptBox').value = '';
+    initScriptTools();
+  });
+
+  it('can add and edit a compact wait card without a speaker', () => {
+    el('mobileScriptAddBtn').click();
+    el('conversationMessageType').value = 'wait';
+    el('conversationMessageType').dispatchEvent(new Event('change', { bubbles: true }));
+    expect(el('mobileScriptSender').closest('.form-group').hidden).toBe(true);
+    el('conversationField_waitMs').value = '1000';
+    el('mobileScriptSaveBtn').click();
+    expect(el('scriptBox').value).toBe('@wait 1000');
+    expect(el('mobileScriptList').querySelector('.is-compact-event').textContent).toContain('Bekleme · 1000 ms');
+    el('mobileScriptList').querySelector('.conversation-card-edit').click();
+    expect(el('conversationField_waitMs').value).toBe('1000');
+    el('conversationField_waitMs').value = '3000';
+    el('mobileScriptSaveBtn').click();
+    expect(el('scriptBox').value).toBe('@wait 3000');
+    expect(el('mobileScriptList').textContent).toContain('Bekleme · 3000 ms');
+  });
+});

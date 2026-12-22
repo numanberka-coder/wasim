@@ -140,3 +140,69 @@ describe('player continuity and conversation isolation', () => {
     expect(state.get('player').cursor).toBe(0);
   });
 });
+
+describe('fixed scene clock and seeking', () => {
+  it('rebuilds the same messages, ticks, reactions, members, and typing on a direct 8-second seek', () => {
+    document.getElementById('speed').value = '400';
+    document.getElementById('jitter').value = '200';
+    state.set('messageTimes.baseTime', '13:00');
+    load('@sent\nMe: First\n@reaction Ali 👍 First\n@read\nMe: Second\n@leave Ali\n@wait 2500\n@add Veli\n@typing Veli 2500\nVeli: Last');
+    const timeline = player.getPlaybackTimeline();
+    expect(timeline.durationMs).toBeGreaterThan(8000);
+    const projection = () => ({
+      messages: structuredClone(state.get('messages')),
+      members: [...state.get('active')].sort(),
+      tickStatus: state.get('messages').map(msg => msg.tickStatus),
+      typing: document.querySelector('.typing-row')?.dataset.typingSpeaker || null,
+      systems: [...document.querySelectorAll('.system-msg')].map(el => el.textContent),
+    });
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(8000);
+    const normally = projection();
+    expect(normally.messages.map(msg => msg.text)).toEqual(['First', 'Second']);
+    expect(normally.tickStatus).toEqual(['sent', 'read']);
+    expect(normally.messages[0].reactions).toHaveLength(1);
+    expect(normally.members).not.toContain('Ali');
+    expect(player.getPlaybackPosition()).toBe(8000);
+    expect(player.seekPlayback(8000)).toBe(true);
+    expect(player.getPlaybackPosition()).toBe(8000);
+    expect(projection()).toEqual(normally);
+    expect(player.seekPlayback(0)).toBe(true);
+    expect(texts()).toEqual([]);
+    expect(player.seekPlayback(timeline.durationMs)).toBe(true);
+    expect(texts()).toEqual(['First', 'Second', 'Last']);
+    expect(player.seekPlayback(8000)).toBe(true);
+    expect(projection()).toEqual(normally);
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['First', 'Second', 'Last']);
+  });
+
+  it('resumes a silent wait from its exact elapsed position instead of restarting the delay', () => {
+    load('@wait 1000\nMe: Later');
+    const plan = player.getPlaybackTimeline();
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(600);
+    player.pause();
+    expect(player.getPlaybackPosition()).toBe(600);
+    expect(document.querySelector('.typing-row')).toBeNull();
+    vi.advanceTimersByTime(3000);
+    expect(player.getPlaybackPosition()).toBe(600);
+    expect(texts()).toEqual([]);
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(plan.durationMs - 600 - 1);
+    expect(texts()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(texts()).toEqual(['Later']);
+  });
+
+  it('seeks a scene before the queue was loaded and clamps the requested position', () => {
+    document.getElementById('scriptBox').value = 'Me: One';
+    expect(player.seekPlayback(99999)).toBe(true);
+    expect(texts()).toEqual(['One']);
+    expect(player.getPlaybackPosition()).toBe(player.getPlaybackTimeline().durationMs);
+    expect(player.seekPlayback(-500)).toBe(true);
+    expect(texts()).toEqual([]);
+    expect(player.getPlaybackPosition()).toBe(0);
+  });
+});

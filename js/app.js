@@ -41,7 +41,7 @@ import { addMessage, clearChat, rebuildChat, updateAllTicks, regenerateMessageTi
 
 // Feature Modules
 import { renderPeopleList, refreshManualSenderOptions, savePerson, deletePerson, clearPersonForm, clearPersonAvatar, applyPeopleFromJson, refreshPeopleJson } from './features/people.js';
-import { loadScript, play, pause, step, reset, initPlayer } from './features/player.js';
+import { loadScript, play, pause, step, reset, initPlayer, seekPlayback, getPlaybackTimeline, getPlaybackPosition } from './features/player.js';
 import { initInteractive } from './features/interactive-engine.js';
 import { initScriptTools } from './features/script-builder.js';
 import { initAutocomplete } from './features/autocomplete.js';
@@ -173,6 +173,7 @@ function init() {
     onPreview: previewAppearance,
     onNavigate: (panel) => navigateWorkspace(panel === 'script' ? 'scriptEditor' : panel),
   });
+  initTimeSeek();
   initConversationDock();
   initStudio(renderAppearance);
   state.subscribe(path => {
@@ -1258,6 +1259,63 @@ function initConversationPlayback() {
     previewStatus.textContent = player.paused ? 'Duraklatıldı' : 'Oynatılıyor';
   };
   state.subscribe((path) => { if (!path || ['player.playback', 'conversations', 'conversations.activeId'].includes(path)) refresh(); });
+  refresh();
+}
+
+// Phase 69 exposes precise time navigation without the full timeline editor.
+function initTimeSeek() {
+  const section = $('taskPlayback');
+  const body = section?.querySelector('.accordion-body');
+  if (!body) return;
+  const input = createElement('input', {
+    id: 'playbackSeekSeconds', type: 'number', min: '0', step: 'any',
+    inputmode: 'decimal', value: '0', 'aria-describedby': 'playbackSeekStatus',
+  });
+  const button = createElement('button', { id: 'playbackSeekBtn', type: 'submit', className: 'secondary' }, ['Git']);
+  const status = createElement('p', { id: 'playbackSeekStatus', className: 'hint', role: 'status' });
+  const form = createElement('form', { className: 'playback-seek', 'aria-label': 'Önizlemede zamana git', novalidate: '' }, [
+    createElement('label', { for: input.id }, ['Zamana git (saniye)']),
+    createElement('div', { className: 'playback-seek-row' }, [input, button]),
+    status,
+  ]);
+  function refresh() {
+    const timeline = getPlaybackTimeline();
+    const available = Boolean(timeline?.entries?.length);
+    const total = available ? timeline.durationMs / 1000 : 0;
+    input.max = String(total);
+    button.disabled = input.disabled = !available;
+    input.removeAttribute('aria-invalid');
+    status.textContent = available
+      ? 'Sahne süresi: ' + total.toLocaleString('tr-TR', { maximumFractionDigits: 3 }) + ' sn.'
+      : 'Önce bir senaryo hazırlayın.';
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const ms = Math.round(input.valueAsNumber * 1000);
+    const duration = getPlaybackTimeline()?.durationMs || 0;
+    if (!Number.isFinite(ms) || ms < 0 || ms > duration || button.disabled) {
+      input.setAttribute('aria-invalid', 'true');
+      status.textContent = '0 ile ' + (duration / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 3 }) + ' saniye arasında geçerli bir değer yazın.';
+      input.focus();
+      return;
+    }
+    if (!seekPlayback(ms)) return;
+    input.removeAttribute('aria-invalid');
+    const time = (getPlaybackPosition() / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 3 });
+    status.textContent = time + '. saniyede duraklatıldı.';
+    returnToPreview();
+    showPhoneChatDetail();
+    showToast(time + ' sn · Duraklatıldı');
+  });
+  body.append(form);
+  section.addEventListener('toggle', () => { if (section.open) refresh(); });
+  state.subscribe(path => {
+    if (!path || ['player.script', 'player.speed', 'player.jitter', 'conversations', 'conversations.activeId', 'selfName', 'messageTimes'].some(key => path === key || path.startsWith(key + '.'))) {
+      if (!path || path === 'conversations' || path === 'conversations.activeId') input.value = '0';
+      // Skip calculating the full scene while this section is closed.
+      if (section.open) refresh();
+    }
+  });
   refresh();
 }
 

@@ -79,7 +79,7 @@ const SyntaxHighlight = (() => {
       let earliestType = null;
 
       // @ komutu
-      const cmdInline = remaining.match(/(@(?:add|leave|system|typing|reaction|photo|gif|video|voice|location|document|sticker|link|viewonce|sent|delivered|read|deleted|poll|status|reply|delay|clear))\b/i);
+      const cmdInline = remaining.match(/(@(?:add|leave|system|typing|wait|reaction|photo|gif|video|voice|location|document|sticker|link|viewonce|sent|delivered|read|deleted|poll|status|reply|delay|clear))\b/i);
       if (cmdInline && cmdInline.index < earliestIdx) {
         earliest = cmdInline;
         earliestIdx = cmdInline.index;

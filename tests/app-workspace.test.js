@@ -136,6 +136,42 @@ describe('full application workspace composition', () => {
     expect(controls.hidden).toBe(true);
   });
 
+  it('seeks the same scene to 8 seconds with identical messages, clocks, ticks and membership', () => {
+    const box = byId('scriptBox');
+    box.value = ['@sent', 'Me: İlk mesaj', '@typing Ali 500', 'Ali: İkinci mesaj',
+      '@reaction Ali 👍 İlk mesaj', '@leave Ali', '@read', 'Me: Üçüncü mesaj',
+      '@add Ali', 'Ali: Dördüncü mesaj', 'Me: Beşinci mesaj', 'Ali: Son mesaj'].join('\n');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    byId('speed').value = '900';
+    byId('jitter').value = '250';
+    byId('playBtn').click();
+    expect(player.getPlaybackTimeline().durationMs).toBeGreaterThan(8000);
+    vi.advanceTimersByTime(8000);
+    player.pause();
+    const snapshot = () => ({
+      messages: JSON.parse(JSON.stringify(state.get('messages'))),
+      members: [...state.get('active')].sort(),
+      notices: [...document.querySelectorAll('#chatBody .system-msg')].map(node => node.textContent),
+    });
+    const expected = snapshot();
+    expect(expected.messages.length).toBeGreaterThan(0);
+    expect(player.seekPlayback(0)).toBe(true);
+    expect(state.get('messages')).toHaveLength(0);
+    const section = byId('taskPlayback');
+    section.open = true;
+    const input = byId('playbackSeekSeconds');
+    input.value = '8';
+    byId('playbackSeekBtn').click();
+    expect(player.getPlaybackPosition()).toBe(8000);
+    expect(state.get('player').paused).toBe(true);
+    expect(snapshot()).toEqual(expected);
+    expect(input.closest('.phone')).toBeNull();
+    input.value = '-1';
+    byId('playbackSeekBtn').click();
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(player.getPlaybackPosition()).toBe(8000);
+  });
+
   it('keeps a failed named-project save inline without adding a fake saved project', () => {
     const before = sceneManager.getAll().length;
     const name = byId('sceneNameInput');

@@ -88,7 +88,7 @@ function createPlayback(conversation) {
   });
   moveFields(['speed', 'jitter'], disclosure(body('taskPlayback'), 'playback'));
   label('speed', 'Mesajlar arası süre (ms)');
-  label('jitter', 'Rastgele ek gecikme (ms)');
+  label('jitter', 'Sahneye özgü gecikme değişimi (ms)');
   select.addEventListener('change', () => {
     const preset = PLAYBACK_PRESETS.find(item => item.id === select.value);
     if (!preset) {
@@ -188,7 +188,7 @@ export function initTaskSettings({ onPreview, onNavigate } = {}) {
       ['script', 'Konuşma: Mesaj Ekle ile akışı düzenle ve Oynat ile önizle.'],
       ['settings', 'Görünüm: Temayı, balonları ve telefon saatini düzenle.'],
       ['project', 'Proje: Üstteki ✓, bu cihazda kaydedildi demektir. Proje Dosyasını İndir ile düzenlenebilir yedeğini kaydet.'],
-      [null, 'Çıktı Al: Ekranı, tüm sohbeti veya mesaj aralığını uzun PNG ya da 9:16 / 4:5 seri olarak indir. Tam ekran ile kayıt görünümüne geç; çıkmak için saate çift dokun veya Esc tuşuna bas.'],
+      [null, 'Çıktı Al: Ekranı, tüm sohbeti veya mesaj aralığını PNG olarak indir; Video deneyi ile ilk 15 saniyeyi desteklenen biçimde kaydet. Tam ekran ile kayıt görünümüne geç; çıkmak için saate çift dokun veya Esc tuşuna bas.'],
     ].forEach(([panel, text]) => {
       const item = document.createElement('li');
       if (panel && onNavigate) {

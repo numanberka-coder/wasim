@@ -14,6 +14,7 @@ export const EventType = {
   SYSTEM: 'system',
   REACTION: 'reaction',
   TYPING: 'typing',
+  WAIT: 'wait',
   MESSAGE: 'msg',
   TICK_STATUS: 'tick_status',
 };
@@ -35,6 +36,10 @@ export const COMMAND_DEFINITIONS = Object.freeze({
   },
   '@reaction': {
     example: '@reaction Ahmet 😂 Mehmet',
+    helpTarget: COMMAND_HELP_TARGET,
+  },
+  '@wait': {
+    example: '@wait 1000',
     helpTarget: COMMAND_HELP_TARGET,
   },
   '@typing': {
@@ -217,18 +222,31 @@ function validateCommandLine(trimmed, lineNo, raw) {
       }
       break;
 
+    case '@wait': {
+      const ms = Number(parts[1]);
+      if (parts.length !== 2 || !Number.isSafeInteger(ms) || ms < 1 || ms > 3600000) {
+        issues.push(createIssue({
+          line: lineNo, raw, code: 'invalid_argument', command,
+          message: 'Bekleme süresi 1–3600000 ms arasında tam sayı olmalı.',
+          suggestion: 'Süreyi milisaniye olarak yazın: @wait 1000',
+          example: def.example, helpTarget: def.helpTarget,
+        }));
+      }
+      break;
+    }
+
     case '@typing': {
       requireName();
       if (parts[2]) {
         const ms = Number(parts[2]);
-        if (!Number.isFinite(ms) || ms < 80) {
+        if (!Number.isFinite(ms) || ms < 80 || ms > 3600000) {
           issues.push(createIssue({
             line: lineNo,
             raw,
             code: 'soft_default',
             command,
             severity: 'warning',
-            message: '@typing süresi sayı olmalı; bu satır 800ms ile oynatılacak.',
+            message: '@typing süresi 80–3600000 ms arasında olmalı; bu satır 800ms ile oynatılacak.',
             suggestion: `Milisaniye cinsinden sayı yazın: ${def.example}`,
             example: def.example,
             helpTarget: def.helpTarget,
@@ -573,6 +591,15 @@ export function parseLine(line) {
     };
   }
 
+  // @wait Duration — authored silent interval, independent of speed/jitter.
+  if (line.startsWith('@wait ')) {
+    const parts = tokenizeCommand(line);
+    const ms = Number(parts[1]);
+    return parts.length === 2 && Number.isSafeInteger(ms) && ms >= 1 && ms <= 3600000
+      ? { type: EventType.WAIT, ms }
+      : null;
+  }
+
   // @typing Who Duration
   if (line.startsWith('@typing ')) {
     const parts = tokenizeCommand(line);
@@ -756,6 +783,8 @@ export function eventsToScript(events) {
         return `@system ${event.text}`;
       case EventType.REACTION:
         return `@reaction ${event.who} ${event.emoji} ${event.target}`;
+      case EventType.WAIT:
+        return `@wait ${event.ms}`;
       case EventType.TYPING:
         return `@typing ${event.who} ${event.ms}`;
       case EventType.TICK_STATUS:

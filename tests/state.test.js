@@ -220,6 +220,15 @@ describe('StateManager', () => {
       expect(sm2.get('phoneShellContent.updates.status.title')).toBe('Durumum');
     });
 
+    it('keeps an explicit zero playback jitter after export and reimport', () => {
+      sm.set('player.jitter', 0, true);
+      sm.set('player.speed', 450, true);
+      const restored = new StateManager();
+      restored.import(JSON.parse(JSON.stringify(sm.export())));
+      expect(restored.get('player.jitter')).toBe(0);
+      expect(restored.get('player.speed')).toBe(450);
+    });
+
     it('import handles missing fields gracefully', () => {
       expect(() => sm.import({})).not.toThrow();
     });

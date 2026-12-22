@@ -12,6 +12,19 @@
   gap: 12px;
 }
 .image-export-modal [hidden] { display: none !important; }
+.export-mode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+.image-export-modal .export-mode button {
+  min-width: 0;
+  min-height: 44px;
+  white-space: normal;
+  padding-inline: 9px;
+  font-size: 13px;
+}
+.image-export-modal .export-mode button[aria-pressed="true"] {
+  background: #214d3b;
+  border-color: #36bf79;
+  color: #ddf7e7;
+}
 .export-field { display: grid; gap: 5px; min-width: 0; }
 .export-field label { font-size: 13px; color: #c7d3df; }
 .export-field select, .export-field input {
@@ -59,6 +72,15 @@
   width: 100%;
   object-fit: contain;
 }
+.image-export-modal .export-video-preview {
+  width: 100%;
+  max-height: 46dvh;
+  min-height: 48px;
+  aspect-ratio: 9 / 16;
+  object-fit: contain;
+  background: #0b141a;
+  border-radius: 7px;
+}
 .export-page-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .export-page-nav button { min-height: 44px; padding-inline: 8px; }
 #exportPageStatus { text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -88,6 +110,11 @@ body.theme-light .image-export-modal button.secondary {
   border-color: #92a8bc;
 }
 body.theme-light .image-export-modal .export-field select { color-scheme: light; }
+body.theme-light .image-export-modal .export-mode button[aria-pressed="true"] {
+  background: #d5f0e1;
+  color: #145739;
+  border-color: #39976a;
+}
 body.theme-light .image-export-modal .export-result { border-color: #a7bacb; }
 body.theme-light .image-export-modal .export-error {
   color: #812734;

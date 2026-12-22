@@ -1,0 +1,134 @@
+// Deterministic projection of the authored scene. Playback time (milliseconds)
+// is deliberately independent from the displayed clock (HH:MM).
+import { CONFIG } from '../config.js';
+import { state } from '../state.js';
+import { minutesToTime, timeToMinutes } from '../utils.js';
+import { EventType, parseScriptDetailed } from './script-parser.js';
+
+const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
+const isSelfSpeaker = (who, selfName) => String(who).toLowerCase() === String(selfName).toLowerCase();
+
+function seededRandom(text) {
+  // FNV-1a seed over stable event identity; use Mulberry32 to spread values.
+  // No per-play randomness or persistent global seed is needed.
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 16777619);
+  return () => {
+    hash = (hash + 0x6D2B79F5) | 0;
+    let x = Math.imul(hash ^ hash >>> 15, hash | 1);
+    x ^= x + Math.imul(x ^ x >>> 7, x | 61);
+    return ((x ^ x >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function nextClock(messageTimes, fallbackTime, delivered, previousTime) {
+  const base = timeToMinutes(messageTimes.baseTime);
+  const increment = Math.max(0, finite(messageTimes.increment, 0));
+  if (messageTimes.auto) return minutesToTime((base ?? timeToMinutes(fallbackTime) ?? 0) + delivered * increment);
+  const previous = timeToMinutes(previousTime);
+  if (previous !== null) return minutesToTime(previous + Math.max(1, increment || 1));
+  return base !== null ? minutesToTime(base) : fallbackTime;
+}
+
+// Members are primed from the entire authored scene, matching player.js.
+function applyMembership(event, members) {
+  if (!event.who) return;
+  if (event.type === EventType.ADD) members.add(event.who);
+  else if (event.type === EventType.LEAVE) members.delete(event.who);
+}
+
+export function createSceneTimeline({
+  scenario = state.getScenario(),
+  speed = state.get('player.speed'),
+  jitter = state.get('player.jitter'),
+  selfName = state.get('selfName'),
+  messageTimes = state.get('messageTimes'),
+  fallbackTime = null,
+} = {}) {
+  const text = typeof scenario === 'string' ? scenario : String(scenario?.text || '');
+  const parsed = parseScriptDetailed(text, scenario?.ids, scenario?.times);
+  const clocks = { ...(messageTimes || {}) };
+  // Saved scenarios normally already carry a baseTime. A deterministic
+  // midnight fallback prevents an old/malformed project changing on replay.
+  const fallbackMinutes = timeToMinutes(fallbackTime) ?? timeToMinutes(clocks.baseTime) ?? 0;
+  const fallback = minutesToTime(fallbackMinutes);
+  const base = Math.min(5000, Math.max(120, finite(speed, CONFIG.DEFAULT_SPEED) || CONFIG.DEFAULT_SPEED));
+  const variance = Math.min(1000, Math.max(0, finite(jitter, 0)));
+  const initialMembers = [...new Set(parsed.events.flatMap(event => event.who && !isSelfSpeaker(event.who, selfName) ? [event.who] : []))];
+  const members = new Set(initialMembers);
+  const entries = [];
+  const events = [];
+  const waits = [];
+  let position = 0, delivered = 0, previousTime = null;
+
+  parsed.events.forEach((source, index) => {
+    const event = { ...source };
+    // Editing one authored wait must not reseed unrelated events. Existing
+    // projects have permanent line IDs; raw text callers fall back to index.
+    const key = source.scriptLineId || String(index);
+    const typingRandom = seededRandom(key + '|typing')();
+    const gapRandom = seededRandom(key + '|gap')();
+    const who = event.who || '?';
+    const self = isSelfSpeaker(who, selfName);
+    const eligible = self || members.has(who);
+    let durationMs = 0;
+    let typing = null;
+
+    if (event.type === EventType.WAIT) {
+      durationMs = event.ms;
+    } else if (event.type === EventType.TYPING && !self && eligible) {
+      durationMs = Math.max(120, finite(event.ms, 800) || 800);
+      typing = who;
+    } else if (event.type === EventType.MESSAGE && eligible) {
+      if (self) {
+        // The sender's own typing indicator is never shown.
+        durationMs = 80;
+      } else {
+        const seedText = event.text || (event.kind ? `[${event.kind}]` : '');
+        durationMs = event.kind === 'voice' ? 650 : CONFIG.TYPING_BASE_MS
+          + Math.min(2000, String(seedText).length * CONFIG.TYPING_CHAR_MS) + typingRandom * CONFIG.TYPING_RANDOM_MS;
+        typing = who;
+      }
+      event.time = event.time || nextClock(clocks, fallback, delivered, previousTime);
+      previousTime = event.time;
+      delivered++;
+    }
+
+    durationMs = Math.round(durationMs);
+    const endMs = position + durationMs;
+    entries.push({ event, index, startMs: position, endMs, durationMs, typing });
+    events.push(event);
+    applyMembership(event, members);
+    position = endMs;
+
+    if (index + 1 < parsed.events.length) {
+      const gap = Math.round(Math.max(CONFIG.MIN_DELAY, base + (variance ? gapRandom * 2 * variance - variance : 0)));
+      waits.push({ afterIndex: index, startMs: position, endMs: position + gap, durationMs: gap, type: 'wait' });
+      position += gap;
+    }
+  });
+
+  return {
+    events, entries, waits, durationMs: position, sourceEvents: parsed.events,
+    fallbackTime: fallback, selfName, messageTimes: clocks, initialMembers,
+    issues: parsed.issues, summary: parsed.summary,
+  };
+}
+
+export function timelineFrameAt(timeline, ms) {
+  const positionMs = Math.max(0, Math.min(timeline.durationMs, finite(ms, 0)));
+  // endMs order is monotonic; one binary search locates completed effects.
+  let lo = 0, hi = timeline.entries.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (timeline.entries[mid].endMs <= positionMs) lo = mid + 1;
+    else hi = mid;
+  }
+  const completedCount = lo;
+  const events = timeline.events.slice(0, completedCount);
+  const members = new Set(timeline.initialMembers);
+  events.forEach(event => applyMembership(event, members));
+  const next = timeline.entries[completedCount];
+  const typing = next && next.startMs <= positionMs && next.endMs > positionMs ? next.typing : null;
+  return { events, typing, positionMs, completedCount, members: [...members] };
+}

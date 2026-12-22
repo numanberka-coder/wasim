@@ -2,7 +2,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import html2canvas from 'html2canvas';
 import { state } from '../js/state.js';
-import { prepareExport } from '../js/features/export-renderer.js';
+import { prepareExport, createVideoFrameRenderer } from '../js/features/export-renderer.js';
 
 vi.mock('html2canvas', () => ({ default: vi.fn() }));
 
@@ -144,4 +144,30 @@ describe('detached image renderer', () => {
     await expect(prepareExport({ scope: 'range', start: 3, end: 1, format: 'long', snapshot: snapshot(3) })).rejects.toThrow();
     expect(document.querySelector('.export-stage')).toBeNull();
   });
+  it('renders a detached phone viewport with typing, only applicable messages and a fixed aspect ratio', async () => {
+    const live = source.querySelector('.chat-body');
+    source.querySelector('.chat-header').innerHTML = '<span class="header-status">Online</span>';
+    live.scrollTop = 321;
+    const before = source.outerHTML;
+    const session = await createVideoFrameRenderer({ width: 360, height: 640 });
+    sessions.push(session);
+    const canvas = { width: 360, height: 640 };
+    html2canvas.mockImplementation(async (phone, opts) => {
+      expect(phone).not.toBe(source);
+      expect(phone.querySelector('.header-status').textContent).toBe('Ali yazıyor…');
+      expect(phone.querySelectorAll('[data-export-message-index]')).toHaveLength(2);
+      expect(phone.querySelectorAll('.typing-row .typing-dot')).toHaveLength(3);
+      expect(phone.querySelector('.scenario-composer-tools')).toBeNull();
+      expect(opts).toMatchObject({ width: 360, height: 640, scale: 1, allowTaint: false });
+      return canvas;
+    });
+    expect(await session.renderFrame(snapshot(2), { typing: 'Ali', members: ['Ali'] })).toBe(canvas);
+    expect(canvas.width).toBe(360); // Ownership transferred to video recorder.
+    expect(document.querySelector('.export-stage .phone')).toBeNull();
+    expect(source.outerHTML).toBe(before);
+    expect(live.scrollTop).toBe(321);
+    session.dispose();
+    expect(document.querySelector('.export-stage')).toBeNull();
+  });
+
 });
