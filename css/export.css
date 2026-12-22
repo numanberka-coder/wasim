@@ -75,3 +75,13 @@
   font-size: 13px;
   overflow-wrap: anywhere;
 }
+
+/* Video captures the bottom of a fixed phone viewport. The static three-dot
+   indicator represents the deterministic timeline's typing interval. */
+.export-stage .export-video .export-typing-row {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.export-stage .export-video .typing-dot {
+  opacity: .85;
+}

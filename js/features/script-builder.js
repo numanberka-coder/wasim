@@ -1,5 +1,5 @@
 /* ========================================
-   SCRIPT TOOLS - Line builder (16 tip), templates,
+   SCRIPT TOOLS - Line builder, templates,
    validation, inner tabs, interactive demo,
    group tab line list
    ======================================== */
@@ -24,7 +24,7 @@ let mobileScriptEditingLine = null;
 /** Araya ekleme modu: null = sonuna ekle, sayı = o index'in altına ekle */
 let insertAfterIndex = null;
 
-/** 16 tip tanımı */
+/** Senaryo olay türleri */
 const BUILDER_TYPES = [
   { id: 'message',  label: '💬 Mesaj' },
   { id: 'reply',    label: '↩️ Yanıt' },
@@ -38,6 +38,7 @@ const BUILDER_TYPES = [
   { id: 'link',     label: '🔗 Link' },
   { id: 'viewonce', label: '👁️ Bir Kez' },
   { id: 'typing',   label: '⏳ Yazıyor' },
+  { id: 'wait',     label: '⏱️ Bekleme' },
   { id: 'reaction', label: '😂 Tepki' },
   { id: 'system',   label: '⚙️ Sistem' },
   { id: 'add',      label: '➕ Katılma' },
@@ -58,6 +59,7 @@ const BUILDER_FIELDS = {
   link:     ['who', 'linkTitle', 'linkUrl'],
   viewonce: ['who', 'voMediaType'],
   typing:   ['who', 'typingMs'],
+  wait:     ['waitMs'],
   reaction: ['who', 'emoji', 'reactTarget'],
   system:   ['systemText'],
   add:      ['personName'],
@@ -126,7 +128,7 @@ function setupInteractiveDemo() {
 }
 
 /* ========================================
-   LINE GENERATION (16 tip) — parametre bazlı
+   LINE GENERATION — parametre bazlı
    ======================================== */
 
 /**
@@ -201,6 +203,11 @@ function buildLineFromValues(type, values) {
     case 'viewonce': {
       const mt = v('voMediaType') || 'photo';
       return `@viewonce ${sender} ${mt}`;
+    }
+    case 'wait': {
+      const ms = v('waitMs');
+      if (!ms) return null;
+      return `@wait ${ms}`;
     }
     case 'typing': {
       const ms = v('typingMs') || '800';
@@ -408,7 +415,7 @@ const FIELD_LABELS = {
   duration: 'Ses süresi', placeName: 'Yer adı', placeInfo: 'Adres / alt bilgi',
   fileName: 'Dosya adı', fileSize: 'Dosya boyutu / türü', stickerVal: 'Çıkartma veya emoji',
   linkTitle: 'Bağlantı başlığı', linkUrl: 'Bağlantı adresi', voMediaType: 'Medya türü',
-  typingMs: 'Yazıyor süresi (ms)', emoji: 'Tepki emojisi', reactTarget: 'Hedef kişi',
+  typingMs: 'Yazıyor süresi (ms)', waitMs: 'Ek bekleme süresi (ms)', emoji: 'Tepki emojisi', reactTarget: 'Hedef kişi',
   systemText: 'Sistem mesajı', personName: 'Kişi adı',
 };
 
@@ -424,6 +431,7 @@ function parseEditableLine(raw = '') {
   if (['system', 'add', 'leave'].includes(type)) {
     return { type, values: { [type === 'system' ? 'systemText' : 'personName']: raw.trim().slice(type.length + 2) } };
   }
+  if (type === 'wait') return { type, values: { waitMs: tokens[1] } };
   const values = { who: tokens[1] || '' };
   const fields = BUILDER_FIELDS[type].filter(field => field !== 'who');
   fields.forEach((field, index) => {
@@ -473,7 +481,7 @@ function setupComposerTypes() {
         createElement('option', { value: 'photo' }, ['Fotoğraf']),
         createElement('option', { value: 'video' }, ['Video']),
       ])
-      : createElement('input', { type: field === 'typingMs' ? 'number' : 'text', id: 'conversationField_' + field });
+      : createElement('input', { type: ['typingMs', 'waitMs'].includes(field) ? 'number' : 'text', id: 'conversationField_' + field });
     fields.append(createElement('div', { className: 'form-group', dataset: { conversationField: field } }, [
       createElement('label', { for: input.id }, [label]), input,
     ]));
@@ -562,7 +570,7 @@ function saveMobileScriptMessage() {
   };
   for (const field of Object.keys(FIELD_LABELS)) values[field] = $('conversationField_' + field)?.value || '';
   const required = { message: ['text'], reply: ['text', 'replyTo'], photo: ['url'], gif: ['url'], video: ['url'],
-    location: ['placeName'], link: ['linkTitle'], reaction: ['emoji', 'reactTarget'], system: ['systemText'], add: ['personName'], leave: ['personName'] };
+    location: ['placeName'], link: ['linkTitle'], reaction: ['emoji', 'reactTarget'], system: ['systemText'], add: ['personName'], leave: ['personName'], wait: ['waitMs'] };
   for (const field of (required[type] || [])) {
     if (!values[field].trim()) {
       composerError((FIELD_LABELS[field] || 'Mesaj') + ' boş bırakılamaz.', field === 'text' ? $('mobileScriptMessage') : $('conversationField_' + field));
@@ -613,6 +621,7 @@ function compactEventSummary(event) {
   switch (event?.type) {
     case EventType.ADD: return event.who + ' katılır';
     case EventType.LEAVE: return event.who + ' ayrılır';
+    case EventType.WAIT: return 'Bekleme · ' + event.ms + ' ms';
     case EventType.TYPING: return event.who + ' yazıyor · ' + event.ms + ' ms';
     case EventType.SYSTEM: return 'Sistem · ' + event.text;
     case EventType.TICK_STATUS: return 'Teslim durumu · ' + ({
@@ -1034,6 +1043,7 @@ function summaryText(block) {
   if (raw.startsWith('@add '))      return `➕ ${raw.slice(5).trim()} katılır`;
   if (raw.startsWith('@leave '))    return `🚪 ${raw.slice(7).trim()} ayrılır`;
   if (raw.startsWith('@system '))   return `⚙️ ${raw.slice(8).trim()}`;
+  if (raw.startsWith('@wait '))     return `⏱️ Bekleme ${tokenizeCommand(raw)[1] || '?'} ms`;
   if (raw.startsWith('@typing '))   return `⏳ ${tokenizeCommand(raw)[1] || '?'} yazıyor…`;
   if (raw.startsWith('@reaction ')) { const t = tokenizeCommand(raw); return `😂 ${t[1]||'?'} → ${t[2]||''} → ${t.slice(3).join(' ')}`; }
   if (raw.startsWith('@photo '))    return `📷 ${tokenizeCommand(raw)[1] || '?'}: Fotoğraf`;

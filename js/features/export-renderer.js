@@ -1,6 +1,7 @@
 // Render in an inaccessible copy; never rearrange the real chat DOM/state.
 import html2canvas from 'html2canvas';
 import { buildMessageRow } from '../phone/messages.js';
+import { state } from '../state.js';
 import { referenceId } from './script-identity.js';
 import { createExportSnapshot, selectExportRows } from './export-snapshot.js';
 import { planExportPages, DEFAULT_EXPORT_LIMITS, ExportPlanError } from './export-pagination.js';
@@ -130,17 +131,27 @@ async function decodeUrl(url, signal) {
   else if (!image.complete) await withTimeout(new Promise((resolve, reject) => {
     image.onload = resolve; image.onerror = reject;
   }), signal);
-  if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > MAX_MEDIA_PIXELS) throw new Error('Görsel boyutu desteklenmiyor.');
+  const pixels = image.naturalWidth * image.naturalHeight;
+  if (!pixels || pixels > MAX_MEDIA_PIXELS) throw new Error('Görsel boyutu desteklenmiyor.');
+  return pixels;
 }
 
-function createMediaLoader(signal) {
+function createMediaLoader(signal, { maxSinglePixels = MAX_MEDIA_PIXELS, maxTotalPixels = Infinity, maxTotalBytes = Infinity } = {}) {
   const urls = new Set(), cache = new Map();
+  let cachedPixels = 0, cachedBytes = 0;
+  function reserve(pixels, bytes) {
+    if (pixels > maxSinglePixels || cachedPixels + pixels > maxTotalPixels || cachedBytes + bytes > maxTotalBytes) {
+      throw new Error('Görsel bellek sınırını aşıyor.');
+    }
+    cachedPixels += pixels; cachedBytes += bytes;
+  }
   async function load(rawUrl) {
     const url = new URL(rawUrl, document.baseURI);
     if (!['http:', 'https:', 'data:', 'blob:', 'file:'].includes(url.protocol)) throw new Error('Geçersiz görsel.');
     if (['data:', 'blob:', 'file:'].includes(url.protocol)) {
       if (url.href.length > MAX_MEDIA_BYTES * 2) throw new Error('Görsel çok büyük.');
-      await decodeUrl(url.href, signal); return url.href;
+      reserve(await decodeUrl(url.href, signal), url.protocol === 'data:' ? url.href.length : 0);
+      return url.href;
     }
     // Fetch CORS-safe assets once. Blob URL avoids taint/repeated requests.
     const ctrl = new AbortController(), onAbort = () => ctrl.abort();
@@ -154,8 +165,9 @@ function createMediaLoader(signal) {
       const blob = await response.blob();
       if (!blob.size || blob.size > MAX_MEDIA_BYTES || !blob.type.startsWith('image/')) throw new Error('Görsel yüklenemedi.');
       objectUrl = URL.createObjectURL(blob);
-      await decodeUrl(objectUrl, signal);
+      const pixels = await decodeUrl(objectUrl, signal);
       checkAbort(signal);
+      reserve(pixels, blob.size);
       urls.add(objectUrl); return objectUrl;
     } catch (error) {
       if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -350,5 +362,125 @@ export async function prepareExport(options, { signal } = {}) {
       }
     }
     return { ...plan, warnings, messageCount: model.messageCount, renderPage, dispose };
+  } catch (error) { dispose(); throw error; }
+}
+
+
+/** A bounded 9:16 viewport renderer shared by the video experiment.
+ * The caller owns each returned canvas and must release its pixel buffer.
+ * Detached templates freeze the header/appearance while the scene is captured;
+ * neither the real chat DOM nor its scroll position is modified.
+ */
+export async function createVideoFrameRenderer({ width, height, signal } = {}) {
+  checkAbort(signal);
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+      width * height > DEFAULT_EXPORT_LIMITS.maxPixels) throw new Error('Video görüntü boyutu geçersiz.');
+  const live = document.querySelector('.app-container .phone') || document.querySelector('.phone:not(.exporting)');
+  if (!live) throw new Error('Telefon görünümü bulunamadı.');
+  // Copy only the small phone chrome, never the potentially huge live history.
+  const template = live.cloneNode(false);
+  const statusBar = live.querySelector('.status-bar')?.cloneNode(true);
+  const detail = live.querySelector('.phone-chat-detail')?.cloneNode(false) || document.createElement('section');
+  detail.classList.add('phone-view', 'phone-chat-detail');
+  const header = live.querySelector('.chat-header')?.cloneNode(true);
+  const body = live.querySelector('.chat-body')?.cloneNode(false) || document.createElement('div');
+  body.classList.add('chat-body');
+  const day = live.querySelector('.day-divider')?.cloneNode(true);
+  if (day) body.append(day);
+  if (statusBar) template.append(statusBar);
+  if (header) detail.append(header);
+  detail.append(body); template.append(detail);
+  removeUi(template);
+
+  const subtitle = state.get('group')?.subtitle || '';
+  const showMembers = !!state.get('settings')?.showMembers;
+  const people = state.get('people') || {};
+  const avatars = new Map(Object.entries(people).map(([name, person]) => [name, String(person?.avatar || '').trim()]));
+  const host = createStage(), warnings = [];
+  const local = new AbortController(), onAbort = () => local.abort();
+  signal?.addEventListener('abort', onAbort, { once: true });
+  // Bound accepted remote/data media as well as the caller's raw frames.
+  // Oversized media uses the existing safe placeholder and warning.
+  const media = createMediaLoader(local.signal, {
+    maxSinglePixels: 4_000_000, maxTotalPixels: 8_000_000, maxTotalBytes: 16 * 1024 * 1024,
+  });
+  let disposed = false, rendering = false;
+  function release() {
+    host.remove(); media.dispose();
+    signal?.removeEventListener('abort', onAbort);
+  }
+  function dispose() {
+    if (disposed) return;
+    disposed = true; local.abort();
+    if (!rendering) release();
+  }
+  function addTyping(model, speaker) {
+    const row = document.createElement('div');
+    row.className = 'typing-row export-typing-row';
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    const initial = document.createElement('span');
+    initial.textContent = (speaker[0] || '?').toLocaleUpperCase('tr-TR');
+    avatar.append(initial);
+    if (avatars.get(speaker)) {
+      const img = document.createElement('img');
+      img.src = avatars.get(speaker); img.alt = speaker;
+      avatar.append(img);
+    }
+    const bubble = document.createElement('div');
+    bubble.className = 'typing-bubble';
+    for (let i = 0; i < 3; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'typing-dot'; bubble.append(dot);
+    }
+    row.append(avatar, bubble); model.chat.append(row);
+  }
+  try {
+    if (document.fonts?.ready) {
+      try { await withTimeout(document.fonts.ready, local.signal); }
+      catch { checkAbort(local.signal); warnings.push('Yazı tipi yüklenemedi; cihaz yazı tipi kullanıldı.'); }
+    }
+    checkAbort(local.signal);
+    return {
+      warnings,
+      dispose,
+      async renderFrame(snapshot, { typing = null, members = [], signal: frameSignal } = {}) {
+        checkAbort(local.signal); checkAbort(frameSignal);
+        if (disposed || rendering) throw new Error('Video görüntü oturumu meşgul veya kapalı.');
+        rendering = true;
+        let canvas;
+        try {
+          const model = buildConversation(template, { scope: 'all', snapshot });
+          model.phone.classList.add('export-video');
+          const status = model.header?.querySelector('.header-status');
+          if (status) {
+            status.classList.toggle('is-typing', !!typing);
+            status.textContent = typing ? typing + ' yazıyor…' : showMembers ? [...members, 'Sen'].join(', ') : subtitle;
+          }
+          if (typing) addTyping(model, typing);
+          setSize(model.phone, width, height);
+          host.replaceChildren(model.phone);
+          await prepareMedia(model.phone, local.signal, media, warnings);
+          checkAbort(local.signal); checkAbort(frameSignal);
+          model.chat.scrollTop = model.chat.scrollHeight;
+          canvas = await html2canvas(model.phone, {
+            width, height, scale: 1,
+            backgroundColor: null, useCORS: true, allowTaint: false, logging: false,
+            imageTimeout: MEDIA_TIMEOUT_MS,
+            ignoreElements: element => element.parentElement === document.body && element !== host && !['STYLE', 'LINK'].includes(element.tagName),
+          });
+          checkAbort(local.signal); checkAbort(frameSignal);
+          if (canvas.width !== width || canvas.height !== height) throw new Error('Video görüntü boyutu oluşturulamadı.');
+          return canvas;
+        } catch (error) {
+          if (canvas) { canvas.width = 0; canvas.height = 0; }
+          throw error;
+        } finally {
+          rendering = false;
+          host.replaceChildren();
+          if (disposed) release();
+        }
+      },
+    };
   } catch (error) { dispose(); throw error; }
 }

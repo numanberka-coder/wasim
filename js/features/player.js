@@ -7,6 +7,7 @@ import { CONFIG } from '../config.js';
 import { state } from '../state.js';
 import { showToast, showError } from '../ui/toast.js';
 import { EventType, parseScriptDetailed } from './script-parser.js';
+import { createSceneTimeline } from './timeline.js';
 import { addMessage, addSystemMessage, addTypingBubble, removeTypingBubble, clearChat, findMessageByTarget, applyReactionToMessage } from '../phone/messages.js';
 import { renderPeopleList, refreshManualSenderOptions } from './people.js';
 import { syncHeader } from '../phone/header.js';
@@ -25,6 +26,43 @@ let authorPreviewTarget = null;
 const pendingTimers = new Set();
 const typingRows = new Set();
 const deferredReactions = new Map();
+let playbackTimeline = null;
+let positionMs = 0;
+let runAnchor = null;
+let timelineTyping = null;
+let needsRebuild = false;
+
+function ownsActiveScene() {
+  return Boolean(playbackOwner && playbackOwner === state.get('player') && playbackOwner.queueTarget === currentTarget());
+}
+
+export function getPlaybackTimeline() {
+  return ownsActiveScene() && playbackTimeline ? playbackTimeline : createSceneTimeline();
+}
+
+export function getPlaybackPosition() {
+  if (!ownsActiveScene() || !playbackTimeline) return 0;
+  return elapsedPosition();
+}
+
+function elapsedPosition() {
+  if (!runAnchor) return positionMs;
+  // Use a monotonic clock; delayed timers catch up instead of adding drift.
+  return Math.min(runAnchor.limit, runAnchor.position + Math.max(0, performance.now() - runAnchor.started));
+}
+
+function clearTimelineTyping() {
+  if (timelineTyping) {
+    removeTypingBubble(timelineTyping.row);
+    timelineTyping = null;
+  }
+}
+
+function setTimelineTyping(speaker) {
+  if ((timelineTyping?.speaker || null) === speaker) return;
+  clearTimelineTyping();
+  if (speaker) timelineTyping = { speaker, row: addTypingBubble(speaker) };
+}
 
 function currentTarget() {
   return state.get('conversations.activeId');
@@ -65,16 +103,18 @@ state.subscribe((path, detail) => {
   }
   const removed = path === 'conversations' && playbackOwner && !playbackOwner.queueTarget;
   const edited = path === 'player.script' && playbackOwner?.queueTarget === currentTarget();
-  if (!path || removed || edited) {
+  const retimed = playbackTimeline && (['player.speed', 'player.jitter', 'selfName', 'messageTimes'].includes(path) || path?.startsWith('messageTimes.'));
+  if (!path || removed || edited || retimed) {
     // Düzenlenen, silinen veya yüklenen sohbette eski sıradan devam edilmez.
     clearPlaybackQueue();
   }
   if (path === 'player.script' && authorPreviewTarget === currentTarget() && isAuthorMode()) {
     renderAuthoredScenario();
   }
-  if ((running || pendingTimers.size) &&
-      playbackOwner &&
-      (playbackOwner !== state.get('player') || playbackOwner.queueTarget !== currentTarget())) pause();
+  if (playbackOwner && !ownsActiveScene()) {
+    needsRebuild = true;
+    if (runAnchor || running || pendingTimers.size || timelineTyping) pause();
+  }
 });
 
 function isPlayerPlaying() {
@@ -137,6 +177,9 @@ function getTypingDuration(text) {
  * Pause playback
  */
 function pause() {
+  positionMs = elapsedPosition();
+  runAnchor = null;
+  clearTimelineTyping();
   playbackGeneration++;
   running = false;
   pendingTimers.forEach(timer => clearTimeout(timer));
@@ -173,6 +216,9 @@ export function clearPlaybackQueue() {
   player.cursor = 0;
   player.queueTarget = null;
   playbackOwner = null;
+  playbackTimeline = null;
+  positionMs = 0;
+  needsRebuild = false;
   deferredReactions.clear();
   activeTickStatus = null;
   notifyPlaybackState();
@@ -209,48 +255,25 @@ function loadScript() {
   const jitterInput = $('jitter');
   const player = state.get('player');
 
-  {
-    if (scriptBox) state.set('player.script', scriptBox.value, true);
-    const scenario = state.getScenario();
-    const parseResult = parseScriptDetailed(player.script || '', scenario.ids, scenario.times);
-    player.queue = parseResult.events;
-    player.lastParseIssues = parseResult.issues;
-    notifyScriptIssues(parseResult);
-  }
+  if (scriptBox) state.set('player.script', scriptBox.value, true);
+  if (speedInput) player.speed = Number(speedInput.value) || CONFIG.DEFAULT_SPEED;
+  if (jitterInput) player.jitter = Number(jitterInput.value) || 0;
 
-  if (speedInput) {
-    player.speed = Number(speedInput.value) || CONFIG.DEFAULT_SPEED;
-  }
-
-  if (jitterInput) {
-    player.jitter = Number(jitterInput.value) || 0;
-  }
-
+  playbackTimeline = createSceneTimeline();
+  player.queue = playbackTimeline.sourceEvents;
+  player.lastParseIssues = playbackTimeline.issues;
+  notifyScriptIssues(playbackTimeline);
   player.cursor = 0;
   player.paused = true;
   player.queueTarget = currentTarget();
   playbackOwner = player;
+  positionMs = 0;
+  needsRebuild = false;
   deferredReactions.clear();
   activeTickStatus = null;
 
   // Senaryosu olmayan eski bir sohbette önizleme mevcut geçmişi silmesin.
-  if (player.queue.length) {
-    state.clearActive();
-    state.clearMessages();
-    clearChat();
-    syncHeader();
-    const allPeople = new Set();
-    for (const event of player.queue) {
-      if (event.who && !state.isSelf(event.who)) {
-        allPeople.add(event.who);
-      }
-    }
-    for (const person of allPeople) {
-      state.addActive(person);
-    }
-    refreshManualSenderOptions();
-    renderPeopleList();
-  }
+  if (player.queue.length) resetSceneProjection();
 
   notifyPlaybackState();
   return {
@@ -264,80 +287,120 @@ function loadScript() {
   };
 }
 
-/**
- * Execute a single step
- */
-function step() {
-  pause();
-  const player = state.get('player');
-
-  if (!player.queue.length) {
-    loadScript();
-  }
-
-  if (!canResumeTarget() || player.cursor >= player.queue.length) return false;
-
-  const event = player.queue[player.cursor];
-  const generation = playbackGeneration;
-  handleEvent(event, () => {
-    if (generation !== playbackGeneration) return;
-    player.cursor++;
-    notifyPlaybackState();
-  });
-  notifyPlaybackState();
-  return true;
-}
-
 function canResumeTarget() {
-  if (playbackOwner === state.get('player') && playbackOwner.queueTarget === currentTarget()) return true;
+  if (ownsActiveScene()) return true;
   showError('Devam etmek için önce oynatılan sohbete dönün veya Önizlemeyi Oynat ile bu sohbeti başlatın.');
   return false;
 }
 
-/**
- * Start playback
- */
+function resetSceneProjection() {
+  clearTimelineTyping();
+  deferredReactions.clear();
+  activeTickStatus = null;
+  state.get('player').cursor = 0;
+  state.clearActive();
+  state.clearMessages();
+  clearChat();
+  for (const person of playbackTimeline.initialMembers) state.addActive(person);
+  syncHeader();
+  refreshManualSenderOptions();
+  renderPeopleList();
+}
+
+function advanceScene(time, showTyping = true) {
+  positionMs = time;
+  const player = state.get('player');
+  const entries = playbackTimeline.entries;
+  // Completed effects are applied once, in script order. During a seek the
+  // same function runs from a clean state, making replay and seek equivalent.
+  while (player.cursor < entries.length && entries[player.cursor].endMs <= time) {
+    clearTimelineTyping();
+    handleEvent(entries[player.cursor].event, () => {}, true);
+    player.cursor++;
+  }
+  const next = entries[player.cursor];
+  const speaker = showTyping && next && next.startMs <= time && time < next.endMs ? next.typing : null;
+  setTimelineTyping(speaker);
+}
+
+function rebuildScene(time) {
+  resetSceneProjection();
+  advanceScene(time);
+  needsRebuild = false;
+}
+
+/** Seek in milliseconds. The scene remains paused after reconstruction. */
+export function seekPlayback(ms) {
+  if (!Number.isFinite(Number(ms))) return false;
+  if (!ownsActiveScene() || !playbackTimeline || !state.get('player.queue.length')) loadScript();
+  if (!canResumeTarget() || !playbackTimeline?.entries.length) return false;
+  pause();
+  const target = Math.max(0, Math.min(playbackTimeline.durationMs, Number(ms)));
+  rebuildScene(target);
+  notifyPlaybackState();
+  return true;
+}
+
+function runScene(limit, playing) {
+  const player = state.get('player');
+  if (needsRebuild) rebuildScene(positionMs);
+  player.paused = !playing;
+  running = playing;
+  runAnchor = { position: positionMs, started: performance.now(), limit };
+  const generation = playbackGeneration;
+
+  function tick() {
+    player.playTimer = null;
+    player.typingTimer = null;
+    if (generation !== playbackGeneration || !runAnchor) return;
+    if (!ownsActiveScene()) {
+      needsRebuild = true;
+      pause();
+      return;
+    }
+
+    const time = elapsedPosition();
+    advanceScene(time);
+    if (time >= limit || player.cursor >= playbackTimeline.entries.length) {
+      runAnchor = null;
+      running = false;
+      player.paused = true;
+      clearTimelineTyping();
+      notifyPlaybackState();
+      return;
+    }
+
+    const next = playbackTimeline.entries[player.cursor];
+    const inEvent = time >= next.startMs;
+    const boundary = Math.min(limit, inEvent ? next.endMs : next.startMs);
+    const delay = Math.max(1, Math.min(2147483647, Math.ceil(boundary - time)));
+    const timer = setTimeout(tick, delay);
+    if (inEvent && next.durationMs > 0 && next.event.type !== EventType.WAIT) player.typingTimer = timer;
+    else player.playTimer = timer;
+    notifyPlaybackState();
+  }
+
+  tick();
+  return true;
+}
+
+/** Execute one event on the same fixed scene clock. */
+function step() {
+  pause();
+  const player = state.get('player');
+  if (!player.queue.length) loadScript();
+  if (!canResumeTarget() || !playbackTimeline || player.cursor >= player.queue.length) return false;
+  return runScene(playbackTimeline.entries[player.cursor].endMs, false);
+}
+
+/** Start or continue from the exact elapsed playback position. */
 function play() {
   if (running) return true;
   const player = state.get('player');
-
-  if (!player.queue.length) {
-    loadScript();
-  }
-
-  if (!player.queue.length || !canResumeTarget() || player.cursor >= player.queue.length) return false;
-
-  // Cancel an unfinished single-step before restarting that same event.
+  if (!player.queue.length) loadScript();
+  if (!player.queue.length || !canResumeTarget() || !playbackTimeline || player.cursor >= player.queue.length) return false;
   pause();
-  player.paused = false;
-  running = true;
-  const generation = playbackGeneration;
-
-  const tick = () => {
-    player.playTimer = null;
-    if (player.paused || generation !== playbackGeneration) return;
-    if (player !== state.get('player') || player.queueTarget !== currentTarget()) {
-      pause();
-      return;
-    }
-
-    if (player.cursor >= player.queue.length) {
-      pause();
-      return;
-    }
-
-    const event = player.queue[player.cursor];
-    handleEvent(event, () => {
-      if (generation !== playbackGeneration || player.paused) return;
-      player.cursor++;
-      player.playTimer = setTimeout(tick, getBaseDelay());
-      notifyPlaybackState();
-    });
-  };
-
-  tick();
-  notifyPlaybackState();
-  return true;
+  return runScene(playbackTimeline.durationMs, true);
 }
 
 /**
@@ -402,6 +465,11 @@ function handleEvent(event, onComplete = () => {}, immediate = false) {
     case EventType.TICK_STATUS:
       activeTickStatus = event.status; // 'sent', 'delivered', 'read'
       onComplete();
+      break;
+
+    case EventType.WAIT:
+      if (immediate) onComplete();
+      else scheduleTyping(onComplete, event.ms);
       break;
 
     case EventType.TYPING:

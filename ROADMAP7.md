@@ -70,11 +70,11 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 67. **Efor** — Büyük.
 
-- [ ] Mevcut ayrıştırıcının ürettiği gönderim, yazıyor, bekleme, katılım, tepki ve tik olaylarına başlangıç zamanı ve süre ata. Balonda görünen saat ile videoda geçen süreyi ayrı tut.
-- [ ] Otomatik gecikmeleri oynatma başına yeniden hesaplamak yerine sahne için sabitle. Belirli bir ana gidildiğinde önceki olayların sonucunu yeniden kur.
-- [ ] Hedef telefon ve masaüstü tarayıcılarında 15 saniyelik 9:16 video deneyi yap. MP4/WebM desteğini, çıktı kalitesini, bellek kullanımını ve süre sapmasını kaydet.
+- [x] Mevcut ayrıştırıcının ürettiği gönderim, yazıyor, bekleme, katılım, tepki ve tik olaylarına başlangıç zamanı ve süre ata. Balonda görünen saat ile videoda geçen süreyi ayrı tut.
+- [x] Otomatik gecikmeleri oynatma başına yeniden hesaplamak yerine sahne için sabitle. Belirli bir ana gidildiğinde önceki olayların sonucunu yeniden kur.
+- [x] Hedef telefon ve masaüstü tarayıcılarında 15 saniyelik 9:16 video deneyi yap. MP4/WebM desteğini, çıktı kalitesini, bellek kullanımını ve süre sapmasını kaydet.
 
-**Kabul** — Aynı sahneye baştan ve doğrudan 8. saniyeden ulaşınca mesajlar, tikler ve üyeler aynıdır. Video için denenmiş cihaz ve biçim tablosu hazırlanır. MP4 güvencesi yalnız doğrulanan ortamlarda verilir.
+**Kabul** — Aynı sahneye baştan ve doğrudan 8. saniyeden ulaşınca mesajlar, tikler ve üyeler aynıdır. Video için denenmiş cihaz ve biçim tablosu hazırlanır. MP4 güvencesi yalnız doğrulanan ortamlarda verilir. Fiziksel telefon, Safari/Firefox ve donanım bellek sınırlamaları ayrıca doğrulanacaktır.
 
 ### Faz 70 — Görsel zaman çizelgesi
 

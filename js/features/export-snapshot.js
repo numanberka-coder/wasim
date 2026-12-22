@@ -85,8 +85,24 @@ export function createExportSnapshot({
   }
 
   const { events, summary } = parseScriptDetailed(scenario.text, scenario.ids, scenario.times);
+  return projectExportEvents({ events, summary, selfName, settings, fallbackTime });
+}
+
+/** Recreate a prefix of a frozen timed scene, without modifying live state.
+ * Use the complete scene for initial membership and forward-reaction targets,
+ * but only apply events that have actually finished at the requested time.
+ * PNG export passes all events; video passes a completed prefix.
+ */
+export function projectExportEvents({
+  events = [],
+  fullEvents = events,
+  summary = { errors: 0, warnings: 0 },
+  selfName = state.get('selfName'),
+  settings = state.get('messageTimes'),
+  fallbackTime = nowTime(),
+} = {}) {
   const self = name => String(name).toLowerCase() === String(selfName).toLowerCase();
-  const members = new Set(events.flatMap(event => event.who && !self(event.who) ? [event.who] : []));
+  const members = new Set(fullEvents.flatMap(event => event.who && !self(event.who) ? [event.who] : []));
   const colorBySpeaker = new Map();
   function updateColors() {
     colorBySpeaker.clear();
@@ -95,7 +111,7 @@ export function createExportSnapshot({
   }
   updateColors();
   const colorOf = speaker => colorBySpeaker.get(speaker) || 'var(--wa-text)';
-  const possibleTargets = new Set(events.flatMap(event => event.type === EventType.MESSAGE && event.scriptLineId ? [event.scriptLineId] : []));
+  const possibleTargets = new Set(fullEvents.flatMap(event => event.type === EventType.MESSAGE && event.scriptLineId ? [event.scriptLineId] : []));
   const waitingReactions = new Map();
   const waitingReplies = new Map();
   const rows = [];

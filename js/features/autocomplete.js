@@ -14,6 +14,7 @@ export const Autocomplete = (() => {
     { name: '@leave',     desc: 'Kişiyi gruptan çıkar',       hint: '@leave İsim' },
     { name: '@system',    desc: 'Sistem mesajı göster',        hint: '@system Mesaj metni' },
     { name: '@typing',    desc: 'Yazıyor animasyonu',          hint: '@typing İsim 800' },
+    { name: '@wait',      desc: 'Ek sessiz bekleme (ms)',     hint: '@wait 1000' },
     { name: '@reaction',  desc: 'Tepki ekle',                  hint: '@reaction İsim 😂 Hedef' },
     { name: '@photo',     desc: 'Fotoğraf mesajı',             hint: '@photo İsim URL "Açıklama"' },
     { name: '@gif',       desc: 'GIF mesajı',                  hint: '@gif İsim URL "Açıklama"' },
@@ -93,7 +94,7 @@ export const Autocomplete = (() => {
       mode = 'command';
 
       items = COMMANDS.filter(cmd =>
-        cmd.name.toLowerCase().includes(query)
+        cmd.name.toLowerCase().includes(query) && (activeTextarea.id !== 'interactiveScriptBox' || cmd.name !== '@wait')
       );
 
       if (items.length > 0) {

@@ -1,3 +1,32 @@
+## Faz 69 — Tekrarlanabilir oynatma ve video deneyi
+
+- [x] Tek bir senaryo + hız/jitter ayarı için deterministik olay başlangıcı, süresi, otomatik yazıyor ve bekleme aralıkları; mesaj saati ayrı.
+- [x] Oynatma, duraklatma/devam ve belirli milisaniyeye atlamada aynı zaman planı; önceki mesaj, tepki, üye, tik ve yazıyor durumunun yeniden kurulması.
+- [x] Faz 70 için zaman modelini ve seek API'sini ayır; basit saniyeye gitme kontrolü.
+- [x] Salt okunur, 15 saniyelik 9:16 video deneyi; tarayıcıda desteklenen MP4/WebM, önizleme/indirme, iptal ve temizleme.
+- [x] Örnek senaryo 8. saniye eşitliği; gerçek tarayıcı 15 saniye kayıt, biçim/boyut/duration/bellek ölçümleri; masaüstü ve mobil Chromium benzetimi. Fiziksel cihaz açık kabul.
+- [x] Otomatik testler, PWA/portable derlemeleri.
+- [ ] Pages yayını ve canlı doğrulama (PR üzerinden izlenir).
+
+### Deney sonuçları — 22 Aralık 2026
+
+42 test dosyası, 571/571 başarılı; %84,82 satır kapsamı. PWA ve tek HTML derlemeleri tamamlandı. Aynı sahne baştan oynatıldığında ve 8000 ms'ye doğrudan atlandığında mesajlar, balon saatleri, tikler, tepkiler, sistem olayları ve üyeler aynı (otomatik test ve 390×844/1280×900 Chromium). Sabit bekleme süresinin 1 s → 3 s düzenlenmesi sonraki olayları tam 2 s öteler; sıfır jitter dışa/içe aktarmada korunur. Görsel çıktı regresyon testleri geçti.
+
+**Video cihaz/biçim tablosu.** Headless Chromium 143.0.7499.0, Linux; masaüstü 1280×900, dokunmatik mobil benzetim 390×844. Her kayıt 360×640, sessiz, 24 FPS hedefi, ayrı MP4/WebM dosyası; ffprobe ile gerçek süre/kodlayıcı/ölçüler ve örnek kareler 0,5/8/14,5 sn incelendi. Üretim süresi, hazırlık, indirme ve doğrulama dahil yaklaşık 18 sn.
+
+| Görünüm | Gerçek kodlayıcı | Süre (sn) | Sapma (ms) | Dosya (KiB) | Kodlanmış paket | En yüksek JS heap (MiB) |
+|---|---|---:|---:|---:|---:|---:|
+| Masaüstü | MP4/H.264 | 15.000 | +0 | 81 | 327 | 18.7 |
+| Masaüstü | WebM/VP9 | 15.022 | +22 | 811 | 328 | 25.3 |
+| Masaüstü | WebM/VP8 | 15.038 | +38 | 320 | 333 | 14.5 |
+| Mobil benzetim | MP4/H.264 | 15.021 | +21 | 83 | 330 | 16.4 |
+| Mobil benzetim | WebM/VP8 | 15.041 | +41 | 314 | 324 | 21.4 |
+
+
+- 15 benzersiz hazırlanmış görsel durum; ham kare + çıktı tamponu için tahmini 14,94 MiB (JavaScript heap ölçümüne dahil olmayan tarayıcı/codec/GPU/medya tüketimi ayrıca vardır; toplam RAM ölçümü değildir). 48 farklı durum, 4 MP başına/8 MP benzersiz medya bütçesi, 16 MiB kaynak ve 24 MiB kodlanmış çıktı sınırları. Faz 71'de gerçek cihaz ve daha yüksek çözünürlük deneyleri gerekir.
+- Tüm kayıtlarda gerçek görüntü değişti; proje, gerçek telefon DOM'u ve kaydırma korundu. Kayıt sırasında iptal ve sekmenin gizlenmesi medya izlerini sonlandırdı. Desteği kaldırılmış tarayıcıda açıklama ve PNG seçeneği gösterildi. Video arayüzü 320/390/1280 px açık/koyu tema taşma kontrolünden geçti.
+- Fiziksel Android/iOS, Safari/Firefox, mobil VP9, gerçek düşük bellek ve donanım kodlayıcı koşulları test edilmedi. MP4 garantisi yalnız bu Chromium koşulunda doğrulandı. WebM süre ölçümü paket zaman damgalarından yapıldı; hedef 24 FPS olup gerçek kare hızı cihaz/iş yüküne bağlı.
+
 ## Faz 68 — Uzun PNG ve seri görseller
 
 - [x] Salt okunur sohbet çıktısı modeli: senaryonun tamamı, canlı geçmiş ve seçili aralık; gönderenler, saatler, yanıtlar, tepkiler.
@@ -6,7 +35,7 @@
 - [x] Çıktı Al seçenekleri, önizleme ve sayfa gezintisi, PNG/seri indirme ve mevcut kopyalama/paylaşma.
 - [x] 100 mesajlık 9:16 ve 4:5 gerçek tarayıcı çıktısı, aralık, uzun PNG, bozuk medya/iptal, kaydırma ve proje bütünlüğü.
 - [x] Otomatik testler, PWA/portable derleme.
-- [ ] GitHub Pages yayın doğrulaması (PR ve yayın iş akışında izlenir).
+- [x] GitHub Pages yayın doğrulaması (PR #82, 8b42ef5; canlı PNG indirildi).
 
 Doğrulama: 40 dosya / 548 test; %84,25 satır kapsamı. PWA ve tek HTML derlemeleri başarılı. 390×844 Chromium: 100 mesaj 9:16 oranında 13, 4:5 oranında 21 PNG; iki ZIP sağlam, tüm mesajlar OCR ile 1–100 sırasında doğrulandı, dokuz tepki doğru balonlarda, hiçbir satır kesilmedi. 10–30 aralığı tek uzun PNG, tam uzun çıktı 2 sayfa, mevcut ekran tek PNG. İptalde proje, DOM ve kaydırma değişmedi. Bozuk fotoğraf için yer tutucu uyarısı, sığmayan balon için uzun PNG önerisi, 1× düşük bellek çıktısı doğrulandı. 390×844 ve 1280×900 açık/koyu tema arayüzünde taşma yok. Fiziksel Android/iOS ve gerçek düşük bellek koşulları henüz denenmedi.
 
