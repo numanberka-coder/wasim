@@ -5,17 +5,17 @@ import { physicalLines, messageReference, normalizeMessageTime, referenceId, res
 import { EventType, parseScriptDetailed } from './script-parser.js';
 
 // Telefon, kartlar ve medya ekleme tek senaryo işlemini paylaşır.
-export function commitScript(value, message = 'Konuşma güncellendi', ids = null, { times = null, preview = false } = {}) {
+export function commitScript(value, message = 'Konuşma güncellendi', ids = null, { times = null, timings = null, preview = false } = {}) {
   const before = state.getScenario();
-  if (before.text === value && (!ids || (ids.length === before.ids.length && ids.every((id, i) => id === before.ids[i]))) && (!times || JSON.stringify(times) === JSON.stringify(before.times))) return false;
+  if (before.text === value && (!ids || (ids.length === before.ids.length && ids.every((id, i) => id === before.ids[i]))) && (!times || JSON.stringify(times) === JSON.stringify(before.times)) && (!timings || JSON.stringify(timings) === JSON.stringify(before.timings))) return false;
   const target = state.get('conversations.activeId');
   runUndoable({
     message, silent: true,
     capture: () => state.getScenario(),
     restore: snapshot => {
-      if (state.get('conversations.activeId') === target) state.setScenario(snapshot.text, snapshot.ids, false, snapshot.times, { preview });
+      if (state.get('conversations.activeId') === target) state.setScenario(snapshot.text, snapshot.ids, false, snapshot.times, { preview }, snapshot.timings);
     },
-    action: () => state.setScenario(value, ids, false, times, { preview }),
+    action: () => state.setScenario(value, ids, false, times, { preview }, timings),
   });
   const status = $('conversationEditStatus');
   if (status) status.textContent = message;

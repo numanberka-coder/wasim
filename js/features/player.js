@@ -241,7 +241,7 @@ function reset() {
 /**
  * Load script into player
  */
-function loadScript() {
+function loadScript({ readEditor = true } = {}) {
   authorPreviewTarget = null;
   pause();
 
@@ -255,9 +255,11 @@ function loadScript() {
   const jitterInput = $('jitter');
   const player = state.get('player');
 
-  if (scriptBox) state.set('player.script', scriptBox.value, true);
-  if (speedInput) player.speed = Number(speedInput.value) || CONFIG.DEFAULT_SPEED;
-  if (jitterInput) player.jitter = Number(jitterInput.value) || 0;
+  if (readEditor) {
+    if (scriptBox) state.set('player.script', scriptBox.value, true);
+    if (speedInput) player.speed = Number(speedInput.value) || CONFIG.DEFAULT_SPEED;
+    if (jitterInput) player.jitter = Number(jitterInput.value) || 0;
+  }
 
   playbackTimeline = createSceneTimeline();
   player.queue = playbackTimeline.sourceEvents;
@@ -341,7 +343,29 @@ export function seekPlayback(ms) {
   return true;
 }
 
-function runScene(limit, playing) {
+/**
+ * Play an inclusive start/end range of the same authored scene clock.
+ * Pausing, seeking or editing cancels the range; normal play then resumes
+ * to the scene end. The range is intentionally not stored in the project.
+ */
+export function playPlaybackRange(startMs, endMs, { loop = false } = {}) {
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || startMs >= endMs) return false;
+  const timeline = getPlaybackTimeline();
+  if (!timeline?.entries.length || endMs > timeline.durationMs) return false;
+  // Range coordinates come from the state-backed timeline, not a second
+  // read of form controls that may not be mounted or synchronized yet.
+  if (!ownsActiveScene() || !playbackTimeline || !state.get('player.queue.length')) loadScript({ readEditor: false });
+  if (!ownsActiveScene() || !playbackTimeline?.entries.length || endMs > playbackTimeline.durationMs) return false;
+
+  pause();
+  rebuildScene(startMs);
+  return runScene(endMs, true, {
+    loopStart: loop ? startMs : null,
+    preserveTypingAtEnd: true,
+  });
+}
+
+function runScene(limit, playing, { loopStart = null, preserveTypingAtEnd = false } = {}) {
   const player = state.get('player');
   if (needsRebuild) rebuildScene(positionMs);
   player.paused = !playing;
@@ -350,24 +374,34 @@ function runScene(limit, playing) {
   const generation = playbackGeneration;
 
   function tick() {
+    if (generation !== playbackGeneration || !runAnchor) return;
     player.playTimer = null;
     player.typingTimer = null;
-    if (generation !== playbackGeneration || !runAnchor) return;
     if (!ownsActiveScene()) {
       needsRebuild = true;
       pause();
       return;
     }
 
-    const time = elapsedPosition();
+    let time = elapsedPosition();
     advanceScene(time);
+    if (generation !== playbackGeneration || !runAnchor) return;
     if (time >= limit || player.cursor >= playbackTimeline.entries.length) {
-      runAnchor = null;
-      running = false;
-      player.paused = true;
-      clearTimelineTyping();
-      notifyPlaybackState();
-      return;
+      if (loopStart !== null) {
+        // Reconstruct every cycle, including membership, clock, ticks,
+        // and reactions to messages delivered before the selected range.
+        rebuildScene(loopStart);
+        if (generation !== playbackGeneration || !runAnchor) return;
+        time = loopStart;
+        runAnchor = { position: time, started: performance.now(), limit };
+      } else {
+        runAnchor = null;
+        running = false;
+        player.paused = true;
+        if (!preserveTypingAtEnd) clearTimelineTyping();
+        notifyPlaybackState();
+        return;
+      }
     }
 
     const next = playbackTimeline.entries[player.cursor];

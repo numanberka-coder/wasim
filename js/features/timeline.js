@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { state } from '../state.js';
 import { minutesToTime, timeToMinutes } from '../utils.js';
 import { EventType, parseScriptDetailed } from './script-parser.js';
+import { MAX_TIMING_MS, normalizeLineTimings } from './script-identity.js';
 
 const finite = (value, fallback) => Number.isFinite(Number(value)) ? Number(value) : fallback;
 const isSelfSpeaker = (who, selfName) => String(who).toLowerCase() === String(selfName).toLowerCase();
@@ -47,6 +48,7 @@ export function createSceneTimeline({
 } = {}) {
   const text = typeof scenario === 'string' ? scenario : String(scenario?.text || '');
   const parsed = parseScriptDetailed(text, scenario?.ids, scenario?.times);
+  const timings = normalizeLineTimings(scenario?.ids, scenario?.timings);
   const clocks = { ...(messageTimes || {}) };
   // Saved scenarios normally already carry a baseTime. A deterministic
   // midnight fallback prevents an old/malformed project changing on replay.
@@ -59,7 +61,7 @@ export function createSceneTimeline({
   const entries = [];
   const events = [];
   const waits = [];
-  let position = 0, delivered = 0, previousTime = null;
+  let position = 0, delivered = 0, previousTime = null, autoGapBefore = 0;
 
   parsed.events.forEach((source, index) => {
     const event = { ...source };
@@ -68,17 +70,30 @@ export function createSceneTimeline({
     const key = source.scriptLineId || String(index);
     const typingRandom = seededRandom(key + '|typing')();
     const gapRandom = seededRandom(key + '|gap')();
+    const manual = source.scriptLineId && Object.hasOwn(timings, source.scriptLineId) ? timings[source.scriptLineId] : {};
+    const minStartMs = position;
+    const manualStart = manual.gapBeforeMs !== undefined;
+    const gapBeforeMs = manual.gapBeforeMs ?? autoGapBefore;
+    if (index > 0 || gapBeforeMs > 0) {
+      waits.push({ afterIndex: index - 1, startMs: position, endMs: position + gapBeforeMs, durationMs: gapBeforeMs, type: 'wait', manual: manualStart });
+      position += gapBeforeMs;
+    }
     const who = event.who || '?';
     const self = isSelfSpeaker(who, selfName);
     const eligible = self || members.has(who);
     let durationMs = 0;
     let typing = null;
+    let canEditDuration = false, manualDuration = false, minDurationMs = 0;
 
     if (event.type === EventType.WAIT) {
       durationMs = event.ms;
+      canEditDuration = manualDuration = true;
+      minDurationMs = 1;
     } else if (event.type === EventType.TYPING && !self && eligible) {
       durationMs = Math.max(120, finite(event.ms, 800) || 800);
       typing = who;
+      canEditDuration = manualDuration = true;
+      minDurationMs = 120;
     } else if (event.type === EventType.MESSAGE && eligible) {
       if (self) {
         // The sender's own typing indicator is never shown.
@@ -89,6 +104,9 @@ export function createSceneTimeline({
           + Math.min(2000, String(seedText).length * CONFIG.TYPING_CHAR_MS) + typingRandom * CONFIG.TYPING_RANDOM_MS;
         typing = who;
       }
+      canEditDuration = true;
+      manualDuration = manual.durationMs !== undefined;
+      if (manualDuration) durationMs = manual.durationMs;
       event.time = event.time || nextClock(clocks, fallback, delivered, previousTime);
       previousTime = event.time;
       delivered++;
@@ -96,16 +114,19 @@ export function createSceneTimeline({
 
     durationMs = Math.round(durationMs);
     const endMs = position + durationMs;
-    entries.push({ event, index, startMs: position, endMs, durationMs, typing });
+    entries.push({
+      event, index, startMs: position, endMs, durationMs, typing,
+      gapBeforeMs, manualStart, manualDuration, canEditDuration,
+      minStartMs, maxStartMs: minStartMs + MAX_TIMING_MS,
+      minDurationMs, maxDurationMs: canEditDuration ? MAX_TIMING_MS : 0,
+    });
     events.push(event);
     applyMembership(event, members);
     position = endMs;
 
-    if (index + 1 < parsed.events.length) {
-      const gap = Math.round(Math.max(CONFIG.MIN_DELAY, base + (variance ? gapRandom * 2 * variance - variance : 0)));
-      waits.push({ afterIndex: index, startMs: position, endMs: position + gap, durationMs: gap, type: 'wait' });
-      position += gap;
-    }
+    // Derive the automatic gap from the same previous event seed as phase 69;
+    // a manual gap belongs to the upcoming event and survives speed changes.
+    autoGapBefore = Math.round(Math.max(CONFIG.MIN_DELAY, base + (variance ? gapRandom * 2 * variance - variance : 0)));
   });
 
   return {

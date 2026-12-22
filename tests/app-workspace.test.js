@@ -172,6 +172,32 @@ describe('full application workspace composition', () => {
     expect(player.getPlaybackPosition()).toBe(8000);
   });
 
+  it('opens the timeline in the real workspace and ripples a wait edit with one-step undo/redo', () => {
+    const box = byId('scriptBox');
+    box.value = 'Me: Soru\n@wait 1000\nNietzsche: Cevap\n@reaction Me 👍 Cevap';
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+    const before = player.getPlaybackTimeline().entries;
+    const wait = before[1];
+    expect(wait.durationMs).toBe(1000);
+    expect(byId('taskPlayback').contains(byId('timelineEditorBtn'))).toBe(true);
+    byId('taskPlayback').open = true;
+    byId('timelineEditorBtn').click();
+    expect(document.querySelector('.timeline-editor-modal')).not.toBeNull();
+    expect(document.querySelector('.timeline-editor-modal').closest('.phone')).toBeNull();
+    document.querySelector(`[data-timeline-event-id="${wait.event.scriptLineId}"]`).click();
+    byId('timelineEventDuration').value = '3';
+    byId('timelineEventDuration').dispatchEvent(new Event('input', { bubbles: true }));
+    byId('timelineApplyBtn').click();
+    expect(player.getPlaybackTimeline().entries.map(e => e.startMs)).toEqual(before.map((e, i) => e.startMs + (i > 1 ? 2000 : 0)));
+    byId('timelineUndoBtn').click();
+    expect(player.getPlaybackTimeline().entries.map(e => e.startMs)).toEqual(before.map(e => e.startMs));
+    byId('timelineRedoBtn').click();
+    expect(player.getPlaybackTimeline().entries[1].durationMs).toBe(3000);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    vi.advanceTimersByTime(200);
+    expect(document.querySelector('.timeline-editor-modal')).toBeNull();
+  });
+
   it('keeps a failed named-project save inline without adding a fake saved project', () => {
     const before = sceneManager.getAll().length;
     const name = byId('sceneNameInput');

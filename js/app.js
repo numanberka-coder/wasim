@@ -26,6 +26,7 @@ import { initHighlight, SyntaxHighlight } from './ui/highlight.js';
 import { initUiIcons } from './ui/ui-icons.js';
 import { openModal, confirmModal } from './ui/modal.js';
 import { openImageExport } from './ui/export-dialog.js';
+import { openTimelineEditor } from './ui/timeline-editor.js';
 import { surfaceManager } from './ui/surface-manager.js';
 import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/history.js';
 
@@ -1262,11 +1263,20 @@ function initConversationPlayback() {
   refresh();
 }
 
-// Phase 69 exposes precise time navigation without the full timeline editor.
+// Quick seek stays available alongside the detailed timeline.
 function initTimeSeek() {
   const section = $('taskPlayback');
   const body = section?.querySelector('.accordion-body');
   if (!body) return;
+  const timelineButton = createElement('button', {
+    id: 'timelineEditorBtn', type: 'button', className: 'secondary timeline-editor-launch', onClick: () => {
+      openTimelineEditor({ onPreview: () => {
+        returnToPreview();
+        showPhoneChatDetail();
+      } });
+    },
+  }, ['Zaman Çizelgesi']);
+  body.prepend(timelineButton);
   const input = createElement('input', {
     id: 'playbackSeekSeconds', type: 'number', min: '0', step: 'any',
     inputmode: 'decimal', value: '0', 'aria-describedby': 'playbackSeekStatus',

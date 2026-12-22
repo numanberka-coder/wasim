@@ -206,3 +206,136 @@ describe('fixed scene clock and seeking', () => {
     expect(player.getPlaybackPosition()).toBe(0);
   });
 });
+
+describe('selected playback range', () => {
+  it('starts and stops at exact scene positions, including an endpoint inside typing', () => {
+    load('@sent\nMe: İlk\n@reaction Ali 👍 İlk\nAli: Sonraki\nMe: Bitti');
+    const entries = player.getPlaybackTimeline().entries;
+    const incoming = entries[3];
+    const start = entries[2].endMs;
+    const end = incoming.startMs + 42;
+
+    expect(player.playPlaybackRange(start, end)).toBe(true);
+    expect(player.getPlaybackPosition()).toBe(start);
+    expect(texts()).toEqual(['İlk']);
+    expect(state.get('messages.0.reactions')).toHaveLength(1);
+    vi.advanceTimersByTime(end - start);
+    expect(player.getPlaybackPosition()).toBe(end);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(state.get('player').paused).toBe(true);
+    expect(texts()).toEqual(['İlk']);
+    expect(document.querySelector('.typing-row')?.dataset.typingSpeaker).toBe('Ali');
+    const snapshot = structuredClone(state.get('messages'));
+    vi.advanceTimersByTime(5000);
+    expect(player.getPlaybackPosition()).toBe(end);
+    expect(player.seekPlayback(end)).toBe(true);
+    expect(state.get('messages')).toEqual(snapshot);
+    expect(document.querySelector('.typing-row')?.dataset.typingSpeaker).toBe('Ali');
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['İlk', 'Sonraki', 'Bitti']);
+    expect(state.get('messages.0.reactions')).toHaveLength(1);
+  });
+
+  it('loops through the full selected interval without duplicating messages or reactions', () => {
+    load('@sent\nMe: İlk\n@reaction Ali 👍 İlk\n@read\nMe: İkinci\n@leave Ali\n@wait 1000');
+    const timeline = player.getPlaybackTimeline();
+    const start = timeline.entries[1].endMs;
+    const end = timeline.durationMs;
+    const interval = end - start;
+    const beforeWait = timeline.entries[5].endMs - start;
+    const projection = () => ({
+      messages: structuredClone(state.get('messages')),
+      members: [...state.get('active')].sort(),
+      systems: [...document.querySelectorAll('.system-msg')].map(el => el.textContent),
+    });
+
+    expect(player.playPlaybackRange(start, end, { loop: true })).toBe(true);
+    const initial = projection();
+    expect(initial.messages.map(msg => msg.text)).toEqual(['İlk']);
+    expect(initial.members).toContain('Ali');
+    vi.advanceTimersByTime(beforeWait);
+    const later = projection();
+    expect(later.messages.map(msg => msg.text)).toEqual(['İlk', 'İkinci']);
+    expect(later.messages.map(msg => msg.tickStatus)).toEqual(['sent', 'read']);
+    expect(later.messages[0].reactions).toHaveLength(1);
+    expect(later.members).not.toContain('Ali');
+    vi.advanceTimersByTime(interval - beforeWait);
+    expect(player.getPlaybackPosition()).toBe(start);
+    expect(projection()).toEqual(initial);
+    expect(player.isPlayerPlaying()).toBe(true);
+    vi.advanceTimersByTime(beforeWait);
+    expect(projection()).toEqual(later);
+    vi.advanceTimersByTime(2 * interval);
+    expect(projection()).toEqual(later);
+
+    player.pause();
+    const paused = player.getPlaybackPosition();
+    vi.advanceTimersByTime(5 * interval);
+    expect(player.getPlaybackPosition()).toBe(paused);
+    expect(projection()).toEqual(later);
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(player.getPlaybackPosition()).toBe(end);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(projection()).toEqual(later);
+  });
+
+  it('rejects invalid and empty ranges without disturbing a valid running range', () => {
+    load('');
+    expect(player.playPlaybackRange(0, 1)).toBe(false);
+    load('Me: İlk\n@wait 1000\nMe: Son');
+    const end = player.getPlaybackTimeline().durationMs;
+    expect(player.playPlaybackRange(0, end, { loop: true })).toBe(true);
+    vi.advanceTimersByTime(123);
+    for (const [start, stop] of [[0, 0], [5, 1], [-1, end], [0, end + 1], [NaN, end], [0, Infinity], ['0', end]]) {
+      expect(player.playPlaybackRange(start, stop)).toBe(false);
+    }
+    expect(player.isPlayerPlaying()).toBe(true);
+    expect(player.getPlaybackPosition()).toBe(123);
+  });
+
+  it('loads a current scenario into an empty queue and cancels looping on seek, reset and edit', () => {
+    const script = 'Me: One\n@wait 1000\nMe: Two';
+    document.getElementById('scriptBox').value = script;
+    state.set('player.script', script);
+    const end = player.getPlaybackTimeline().durationMs;
+    expect(player.playPlaybackRange(0, end, { loop: true })).toBe(true);
+    expect(player.seekPlayback(500)).toBe(true);
+    vi.advanceTimersByTime(end * 3);
+    expect(player.getPlaybackPosition()).toBe(500);
+    expect(texts()).toEqual(['One']);
+    expect(player.playPlaybackRange(0, end, { loop: true })).toBe(true);
+    player.reset();
+    vi.advanceTimersByTime(end * 3);
+    expect(texts()).toEqual([]);
+    expect(player.getPlaybackPosition()).toBe(0);
+    expect(player.playPlaybackRange(0, end, { loop: true })).toBe(true);
+    state.set('player.script', 'Me: Edited');
+    vi.advanceTimersByTime(end * 3);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(player.getPlaybackPosition()).toBe(0);
+    expect(texts()).not.toContain('Two');
+    expect(state.get('player.queue')).toEqual([]);
+  });
+
+  it('cancels loop before it can replay in a different conversation', () => {
+    const original = state.get('conversations.activeId');
+    const other = state.addConversation({ title: 'Diğer' });
+    state.selectConversation(original);
+    load('Me: İlk\nAli: Son');
+    const end = player.getPlaybackTimeline().durationMs;
+    expect(player.playPlaybackRange(0, end, { loop: true })).toBe(true);
+    vi.advanceTimersByTime(end * 2 + 1);
+    state.selectConversation(other.id);
+    vi.advanceTimersByTime(end * 3);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(player.getPlaybackPosition()).toBe(0);
+    expect(texts()).toEqual([]);
+    state.selectConversation(original);
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['İlk', 'Son']);
+    expect(player.isPlayerPlaying()).toBe(false);
+  });
+});
