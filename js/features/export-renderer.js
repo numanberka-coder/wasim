@@ -374,7 +374,9 @@ export async function prepareExport(options, { signal } = {}) {
 export async function createVideoFrameRenderer({ width, height, signal } = {}) {
   checkAbort(signal);
   if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
-      width * height > DEFAULT_EXPORT_LIMITS.maxPixels) throw new Error('Video görüntü boyutu geçersiz.');
+      width * height > DEFAULT_EXPORT_LIMITS.maxPixels || width * 16 !== height * 9) throw new Error('Video görüntü boyutu geçersiz.');
+  // Resolution changes pixel density, not the visible conversation or typography.
+  const viewportWidth = 360, viewportHeight = 640, pixelScale = width / viewportWidth;
   const live = document.querySelector('.app-container .phone') || document.querySelector('.phone:not(.exporting)');
   if (!live) throw new Error('Telefon görünümü bulunamadı.');
   // Copy only the small phone chrome, never the potentially huge live history.
@@ -458,13 +460,13 @@ export async function createVideoFrameRenderer({ width, height, signal } = {}) {
             status.textContent = typing ? typing + ' yazıyor…' : showMembers ? [...members, 'Sen'].join(', ') : subtitle;
           }
           if (typing) addTyping(model, typing);
-          setSize(model.phone, width, height);
+          setSize(model.phone, viewportWidth, viewportHeight);
           host.replaceChildren(model.phone);
           await prepareMedia(model.phone, local.signal, media, warnings);
           checkAbort(local.signal); checkAbort(frameSignal);
           model.chat.scrollTop = model.chat.scrollHeight;
           canvas = await html2canvas(model.phone, {
-            width, height, scale: 1,
+            width: viewportWidth, height: viewportHeight, scale: pixelScale,
             backgroundColor: null, useCORS: true, allowTaint: false, logging: false,
             imageTimeout: MEDIA_TIMEOUT_MS,
             ignoreElements: element => element.parentElement === document.body && element !== host && !['STYLE', 'LINK'].includes(element.tagName),

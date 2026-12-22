@@ -3,7 +3,7 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { createSceneTimeline } from '../js/features/timeline.js';
 import { projectExportEvents } from '../js/features/export-snapshot.js';
 import { messageReference } from '../js/features/script-identity.js';
-import { VIDEO_EXPERIMENT, getVideoCapabilities, planVideoFrames, recordVideoExperiment } from '../js/features/video-experiment.js';
+import { VIDEO_EXPERIMENT, VIDEO_EXPORT_LIMITS, VIDEO_QUALITIES, getVideoCapabilities, planVideoFrames, recordVideoExperiment, getVideoExportPlan, recordSceneVideo } from '../js/features/video-experiment.js';
 import { createVideoFrameRenderer } from '../js/features/export-renderer.js';
 
 vi.mock('../js/features/export-renderer.js', () => ({ createVideoFrameRenderer: vi.fn() }));
@@ -15,6 +15,22 @@ function timeline(lines, overrides = {}) {
     ...overrides,
   });
 }
+// Fixed timings with the last message delivered exactly on the endpoint.
+// Delaying only the last event compensates for the first event's zero gap.
+function exactScene(durationMs, count) {
+  const interval = durationMs / count;
+  const ids = Array.from({ length: count }, (_, i) => 'exact-' + i);
+  const lines = ids.map((_, i) => (i % 2 ? 'Ali' : 'Me') + ': ' + (i + 1));
+  return timeline(lines, {
+    scenario: {
+      ids, text: lines.join('\n'), times: {},
+      timings: Object.fromEntries(ids.map((id, i) => [id, {
+        durationMs: 500, gapBeforeMs: i === 0 ? 0 : interval - 500 + (i === count - 1 ? interval - 500 : 0),
+      }])),
+    },
+  });
+}
+
 describe('video timeline projection', () => {
   it('plans at most one frame per scene boundary with typing and fitted 15s range', () => {
     const scene = timeline(['Me: İlk', '@sent', '@typing Ali 500', 'Ali: Merhaba', '@reaction Ali 👍 İlk', '@read', 'Me: Son']);
@@ -45,6 +61,72 @@ describe('video timeline projection', () => {
     const full = projectExportEvents({ events: scene.events, fullEvents: scene.events, selfName: scene.selfName, settings: scene.messageTimes });
     expect(full.messages[1]).toMatchObject({ text: 'Son', tickStatus: 'sent', time: '08:52', reactions: [{ who: 'Me', emoji: '👍' }] });
     expect(prefix.messages[0].reactions).toEqual([]);
+  });
+});
+
+describe('complete video export plan', () => {
+  it.each([[15000, 5], [60000, 30]])('plans the full %i ms scene and preserves the final event at its actual time', (durationMs, count) => {
+    const scene = exactScene(durationMs, count);
+    expect(scene.durationMs).toBe(durationMs);
+    const plan = getVideoExportPlan(scene);
+    expect(plan).toMatchObject({
+      width: 360, height: 640, startMs: 0, endMs: durationMs,
+      sceneDurationMs: durationMs, durationMs: durationMs + 250, fps: 24,
+      quality: 'standard',
+    });
+    expect(plan.frames[0].timeMs).toBe(0);
+    const final = plan.frames.at(-1);
+    expect(final.timeMs).toBe(durationMs);
+    expect(final.events.at(-1).text).toBe(String(count));
+    expect(plan.frames.find(frame => frame.events[0]?.text === '1').timeMs).toBe(500);
+    expect(plan.frameCount).toBe(plan.frames.length);
+    expect(plan.estimatedMemoryBytes).toBe((plan.frameCount + 2) * 360 * 640 * 4);
+    expect(plan.estimatedMemoryBytes).toBeLessThanOrEqual(VIDEO_EXPORT_LIMITS.maxRawBytes);
+  });
+  it('uses the exact mid-scene projection as the first frame and does not include effects beyond the selected endpoint', () => {
+    const scene = exactScene(60000, 30);
+    const startMs = scene.entries[5].startMs + 100;
+    const endMs = scene.entries[10].endMs;
+    const plan = getVideoExportPlan(scene, { startMs, endMs, quality: 'high' });
+    expect(plan).toMatchObject({ startMs, endMs, width: 540, height: 960, durationMs: endMs - startMs + 250 });
+    expect(plan.frames[0]).toMatchObject({ timeMs: 0, positionMs: startMs, typing: 'Ali', completedCount: 5 });
+    expect(plan.frames[0].events.map(e => e.text)).toEqual(['1','2','3','4','5']);
+    expect(plan.frames.at(-1)).toMatchObject({ timeMs: endMs - startMs, positionMs: endMs, completedCount: 11 });
+    expect(plan.frames.at(-1).events.at(-1).text).toBe('11');
+    expect(plan.frames.every(frame => frame.positionMs <= endMs)).toBe(true);
+  });
+  it('projects an unchanged endpoint without extra frame allocation and includes zero-duration visible scenes', () => {
+    const scene = timeline(['Me: İlk', '@wait 4500']);
+    const endMs = scene.durationMs;
+    const plan = getVideoExportPlan(scene);
+    expect(plan.frames.at(-1).timeMs).toBe(scene.entries[0].endMs);
+    expect(plan.durationMs).toBe(endMs + 250);
+    const instant = timeline(['@sent']);
+    expect(instant.durationMs).toBe(0);
+    expect(getVideoExportPlan(instant)).toMatchObject({ startMs: 0, endMs: 0, durationMs: 250, frameCount: 1 });
+  });
+  it('rejects malformed ranges and unsupported resolution options', () => {
+    const scene = exactScene(15000, 5);
+    for (const options of [
+      { startMs: -1 }, { endMs: 15001 }, { startMs: 15000, endMs: 1000 },
+      { startMs: 3.2 }, { startMs: NaN }, { startMs: 0, endMs: 0 }, { quality: 'ultra' },
+    ]) expect(() => getVideoExportPlan(scene, options)).toThrow();
+    expect(() => getVideoExportPlan(timeline([]))).toThrow('senaryo');
+    expect(VIDEO_QUALITIES.map(({ width, height }) => [width, height])).toEqual([[360,640],[540,960]]);
+  });
+  it('rejects excessive duration and frame memory, with range and resolution alternatives instead of truncation', () => {
+    const long = timeline(['Me: İlk', '@wait 180000', 'Me: Son']);
+    expect(() => getVideoExportPlan(long)).toThrow('180 saniyelik');
+    const selected = getVideoExportPlan(long, { startMs: 100000, endMs: 150000 });
+    expect(selected.frames[0].events[0].text).toBe('İlk');
+    expect(selected.durationMs).toBe(50250);
+    const dense = exactScene(60000, 40);
+    expect(() => getVideoExportPlan(dense, { quality: 'high' })).toThrow('daha düşük çözünürlük');
+    const standard = getVideoExportPlan(dense);
+    expect(standard.frames.at(-1).events.length).toBe(40);
+    expect(standard.estimatedMemoryBytes).toBeLessThanOrEqual(VIDEO_EXPORT_LIMITS.maxRawBytes);
+    const veryDense = timeline(Array.from({ length: 150 }, (_, i) => 'Me: ' + i));
+    expect(() => getVideoExportPlan(veryDense)).toThrow('çok fazla görüntü değişimi');
   });
 });
 
@@ -122,4 +204,99 @@ describe('browser experiment recording contract', () => {
     expect(track.stop).toHaveBeenCalledTimes(1);
     expect(created.every(frame => frame.width === 0 && frame.height === 0)).toBe(true);
   });
+  it.each([[15000, 5], [60000, 30]])('records the full %i ms scene with a terminal hold and complete message projection', async (durationMs, count) => {
+    const scene = exactScene(durationMs, count);
+    const progress = vi.fn();
+    const result = recordSceneVideo({ timeline: scene, onProgress: progress });
+    await vi.advanceTimersByTimeAsync(durationMs + 300);
+    const video = await result;
+    expect(video).toMatchObject({ startMs: 0, endMs: durationMs, durationMs: durationMs + 250, elapsedMs: durationMs + 250, quality: 'standard' });
+    expect(video.blob.size).toBe(5);
+    expect(renderFrame.mock.calls[0][0].messages).toEqual([]);
+    expect(renderFrame.mock.calls.at(-1)[0].messages.map(message => message.text)).toEqual(Array.from({ length: count }, (_, i) => String(i + 1)));
+    expect(progress).toHaveBeenCalledWith(expect.objectContaining({ phase: 'recording', current: durationMs + 250, total: durationMs + 250 }));
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
+    expect(created.every(frame => frame.width === 0 && frame.height === 0)).toBe(true);
+  });
+  it('records the selected range at the selected resolution without advancing the source timeline', async () => {
+    const scene = exactScene(60000, 30);
+    const startMs = scene.entries[5].startMs + 100;
+    const endMs = scene.entries[7].endMs;
+    const result = recordSceneVideo({ timeline: scene, startMs, endMs, quality: 'high' });
+    await vi.advanceTimersByTimeAsync(endMs - startMs + 300);
+    const video = await result;
+    expect(video).toMatchObject({ width: 540, height: 960, startMs, endMs, durationMs: endMs - startMs + 250 });
+    expect(createVideoFrameRenderer).toHaveBeenCalledWith(expect.objectContaining({ width: 540, height: 960 }));
+    expect(renderFrame.mock.calls[0][0].messages.map(message => message.text)).toEqual(['1','2','3','4','5']);
+    expect(renderFrame.mock.calls[0][1].typing).toBe('Ali');
+    expect(renderFrame.mock.calls.at(-1)[0].messages.at(-1).text).toBe('8');
+    expect(scene.durationMs).toBe(60000);
+  });
+  it('cancels during preparation, including when the page becomes hidden, and allows retry', async () => {
+    const scene = exactScene(15000, 5);
+    let visibility = 'visible';
+    const descriptor = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+    const waitForAbort = (_, { signal }) => new Promise((resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('İptal', 'AbortError')), { once: true });
+    });
+    try {
+      renderFrame.mockImplementationOnce(waitForAbort);
+      const controller = new AbortController();
+      const aborted = recordSceneVideo({ timeline: scene, signal: controller.signal }).catch(error => error);
+      await vi.advanceTimersByTimeAsync(1);
+      controller.abort();
+      expect(await aborted).toMatchObject({ name: 'AbortError' });
+
+      renderFrame.mockImplementationOnce(waitForAbort);
+      const interrupted = recordSceneVideo({ timeline: scene }).catch(error => error);
+      await vi.advanceTimersByTimeAsync(1);
+      visibility = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(await interrupted).toMatchObject({ message: expect.stringContaining('arka plana') });
+      expect(track.stop).not.toHaveBeenCalled();
+      expect(dispose).toHaveBeenCalledTimes(2);
+
+      visibility = 'visible';
+      const retry = recordSceneVideo({ timeline: scene, startMs: 0, endMs: 1000 });
+      await vi.advanceTimersByTimeAsync(1300);
+      expect(await retry).toMatchObject({ durationMs: 1250 });
+      expect(track.stop).toHaveBeenCalledTimes(1);
+    } finally {
+      if (descriptor) Object.defineProperty(document, 'visibilityState', descriptor);
+      else delete document.visibilityState;
+    }
+  });
+  it('releases allocated frame buffers and stream if the declared encoder cannot start, and allows retry', async () => {
+    const scene = exactScene(15000, 5);
+    const Recorder = MediaRecorder;
+    vi.stubGlobal('MediaRecorder', class extends Recorder { constructor() { throw new Error('encoder failed'); } });
+    await expect(recordSceneVideo({ timeline: scene })).rejects.toThrow('başlatılamadı');
+    expect(created.length).toBeGreaterThan(1);
+    expect(created.every(frame => frame.width === 0 && frame.height === 0)).toBe(true);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    vi.stubGlobal('MediaRecorder', Recorder);
+    const retry = recordSceneVideo({ timeline: scene, startMs: 0, endMs: 500 });
+    await vi.advanceTimersByTimeAsync(800);
+    expect((await retry).durationMs).toBe(750);
+    expect(track.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not publish a recording if timer throttling skips the terminal hold', async () => {
+    const scene = exactScene(15000, 5);
+    const realNow = performance.now.bind(performance);
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => {
+      const value = realNow();
+      return value > 14950 ? 15250 : value;
+    });
+    try {
+      const result = recordSceneVideo({ timeline: scene }).catch(error => error);
+      await vi.advanceTimersByTimeAsync(15300);
+      expect(await result).toMatchObject({ message: expect.stringContaining('son görüntüyü') });
+      expect(track.stop).toHaveBeenCalledTimes(1);
+      expect(created.every(frame => frame.width === 0 && frame.height === 0)).toBe(true);
+    } finally { now.mockRestore(); }
+  });
+
 });

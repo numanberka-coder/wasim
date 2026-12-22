@@ -1,3 +1,27 @@
+## Faz 71 — Video çıktısı
+
+- [x] Tam senaryo veya seçili milisaniye aralığı; görsel sınırlar, son durumun görünmesi, gerçek süre, boyut ve güvenli bellek sınırları.
+- [x] Sessiz 9:16 video kodlama, MP4/WebM yetenek tespiti, ilerleme, iptal, yeniden deneme ve temiz kaynak bırakma.
+- [x] Çıktı Al video seçimleri, süre/çözünürlük tahmini, desteklenmiyorsa seri PNG veya temiz kayıt yönlendirmesi; zaman çizelgesi aralığından doğrudan çıktı.
+- [x] Oynatma konumunu koruma; kayıt ve iptal sırasında canlı sohbeti veya proje verisini değiştirmeme.
+- [x] 15 ve 60 sn gerçek Chromium video dosyası (ilk/son mesaj, süre ≤0,5 sn sapma, sessiz, indirme/oynatma), seçili aralık, iptal/yine oynatma ve cihaz sınırlarının kontrolü.
+- [x] Tam test, PWA/portable, mobil/yatay/masaüstü açık/koyu tema.
+- [ ] GitHub Pages yayını ve canlı doğrulama.
+
+Tasarım: kayıt gerçek zamanda; senaryo aralığı dahil son kareyi göstermek için kısa (250 ms) son tutma eklenir. Üretim, canlı DOM'dan ayrı sahne çıktısı kullanır; kaynak ve süre sınırları aşılırsa sessizce kesmez, kullanıcıya daha küçük aralık/çözünürlük veya görsel çıktı önerir. Fiziksel Android/iOS doğrulaması ayrı kabul.
+
+### Faz 71 doğrulama — 22 Aralık 2026
+
+44 test dosyası, 611/611 başarılı; %85,34 satır kapsamı. Son etiket düzenlemesinden sonra 26/26 ilgili UI ve tam uygulama testi, PWA ve portable derlemeleri başarılı. Chromium 143 gerçek MediaRecorder çıktıları, ffprobe video paket/biçim analizi ve OCR ile ilk/son mesaj kontrolü:
+
+| Senaryo/kapsam | Biçim | Çözünürlük | Kaynak (sn) | Hedef + son kare (sn) | Gerçek (sn) | Dosya |
+|---|---|---|---:|---:|---:|---:|
+| Masaüstü, tam | WebM/VP8 | 540×960 | 15,000 | 15,250 | 15,266 | 783286 B |
+| 390×844 mobil benzetim, tam | MP4/H.264 | 360×640 | 60,000 | 60,250 | 60,234 | 481332 B |
+| Mobil, seçili 0,500–2,360 sn | MP4/H.264 | 360×640 | 1,860 | 2,110 | 2,107 | 15158 B |
+
+Tümü sessiz, tarayıcı video öğesinde gerçek oynatma ve indirme başarılı; ilk ve son konuşma balonu OCR ile doğrulandı. Tam sahneler kaynak süresinden +0,266/+0,234 sn sapıyor; hedefe sapma +16/-16 ms. WebM Chromium metadata süresi Infinity bildirdiğinden gerçek süre son paket zamanından ölçüldü. Çıktılar mevcut proje, sohbet HTML ve kaydırmayı değiştirmedi. Seçili aralık tam geçmişi kullanıyor; zaman çizelgesi seçimi aynen dialoga taşındı. Aktif oynatma kayıt sırasında konumunda durdu ve iptal temizliği sonrası devam etti. MediaRecorder bulunmayan ortamda seri PNG ve temiz kayıt görünümü erişilebilir. 320×640, 390×844, 844×390, 1280×900; açık/koyu modal taşma yok. Mantıksal sahne 360×640, yüksek çözünürlük 1,5× piksel ölçeği. Sınırlar 180 sn kaynak aralığı, ham kare tahmini 96 MiB (standart 107, yüksek 46 görünüm), kodlanmış 64 MiB; aşımda açık yönlendirme, sessiz kesme yok. Fiziksel Android/iOS, Safari/Firefox ve gerçek düşük bellek doğrulaması henüz yapılmadı.
+
 ## Faz 70 — Görsel zaman çizelgesi
 
 - [x] Olay kimliklerine bağlı kalıcı başlangıç boşluğu/süre ayarları; senaryo sırası, bağımlılıklar, JSON ve geçmiş uyumu.
@@ -5,7 +29,7 @@
 - [x] Erişilebilir zaman cetveli, imleç, zoom, seçim, sürükleme ve sayısal düzenleme; mobil/masaüstü entegrasyonu.
 - [x] 1→3 sn bekleme, +2 sn sonraki olaylar, geri al/yinele, hız ayarından bağımsız manuel değer, tepki/yanıt ve döngü doğrulaması.
 - [x] Tam otomatik test, PWA ve portable build, tarayıcı kabul turu.
-- [ ] GitHub Pages yayını ve canlı doğrulama.
+- [x] GitHub Pages yayını ve canlı doğrulama (PR #84, 0382e67; canlı 390×844 bekleme düzenleme/geri al/yinele/yeniden yükleme geçti).
 
 Tasarım: Olay sırası değişmez; başlangıç boşluğunu veya süreyi düzenlemek sonraki olayları öteler. Sabit bekleme/yazıyor komutları korunur, manuel değerler satır kimliğine bağlanır. Nümerik girişler dokunmatik/klavye alternatifi; her onay veya tamamlanan sürükleme tek geri alma adımı. Aralık oynatma ve döngü aynı deterministik zaman modelini kullanır.
 

@@ -1,18 +1,36 @@
 /* Output controls stay outside the captured phone. */
+.image-export-overlay.app-modal-overlay {
+  top: var(--visual-viewport-top, 0px);
+  bottom: auto;
+  height: var(--visual-viewport-height, 100dvh);
+}
 .image-export-modal.app-modal {
   max-width: 500px;
-  max-height: min(90dvh, 900px);
+  max-height: min(calc(var(--visual-viewport-height, 100dvh) - 40px), 900px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: #17242e;
   color: #e8f0f5;
 }
-.image-export-modal .app-modal-title { color: inherit; font-size: 18px; }
+.image-export-modal .app-modal-title { color: inherit; font-size: 18px; flex-shrink: 0; }
+.image-export-modal .app-modal-body {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-bottom: 10px;
+  margin-bottom: 0;
+}
+.image-export-modal .app-modal-actions { flex-shrink: 0; padding-top: 8px; }
 .image-export-body, .export-options, .export-result {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 .image-export-modal [hidden] { display: none !important; }
-.export-mode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 8px; }
+.export-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .image-export-modal .export-mode button {
   min-width: 0;
   min-height: 44px;
@@ -42,7 +60,19 @@
   padding-right: 12px;
   background-image: none;
 }
-.export-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.export-range, .export-video-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.export-video-estimate {
+  padding: 10px 12px;
+  background: #203641;
+  border: 1px solid #526779;
+  border-radius: 8px;
+  color: #e2eef4;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.export-video-estimate:empty { display: none; }
+.export-video-fallback { display: grid; gap: 6px; border-top: 1px solid #536574; padding-top: 8px; }
 .export-action-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .export-action-row button { flex: 1 1 auto; min-height: 44px; white-space: normal; }
 .image-export-modal button.secondary { background: #293b49; color: #f0f5f9; border-color: #597086; }
@@ -86,9 +116,14 @@
 #exportPageStatus { text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) {
   .image-export-overlay.app-modal-overlay { padding: 12px; }
-  .image-export-modal.app-modal { padding: 14px; max-height: 92dvh; }
+  .image-export-modal.app-modal { padding: 14px; max-height: calc(var(--visual-viewport-height, 100dvh) - 24px); }
+  .image-export-modal .export-field input, .image-export-modal .export-field select { font-size: 16px; }
   .export-page-nav { gap: 5px; }
   .export-page-nav button { font-size: 12px; padding-inline: 6px; }
+}
+
+@media (max-width: 360px) {
+  .export-video-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Editor theme is independent of the phone's exported theme. */
@@ -126,3 +161,10 @@ body.theme-light .image-export-modal .export-warning {
   background: #fff3d6;
   border-color: #bea05d;
 }
+
+body.theme-light .image-export-modal .export-video-estimate {
+  background: #e6f0f4;
+  color: #244157;
+  border-color: #a7bacb;
+}
+body.theme-light .image-export-modal .export-video-fallback { border-color: #a7bacb; }

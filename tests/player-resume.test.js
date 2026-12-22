@@ -339,3 +339,148 @@ describe('selected playback range', () => {
     expect(player.isPlayerPlaying()).toBe(false);
   });
 });
+
+describe('isolated video export playback suspension', () => {
+  it('freezes the exact time, conversation DOM, typing indicator and scroll, then continues normally', () => {
+    load('Me: Soru\nAli: Bekleyen yanıt\nMe: Son');
+    const timeline = player.getPlaybackTimeline();
+    player.play();
+    vi.advanceTimersByTime(timeline.entries[1].startMs + 41);
+    const at = player.getPlaybackPosition();
+    const chat = document.getElementById('chatBody');
+    const header = document.getElementById('headerStatus');
+    const typing = chat.querySelector('.typing-row');
+    expect(typing?.dataset.typingSpeaker).toBe('Ali');
+    chat.scrollTop = 21;
+    const html = chat.innerHTML;
+    const headerHtml = header.innerHTML;
+    const saved = structuredClone(state.export());
+
+    const release = player.suspendPlaybackForExport();
+    expect(state.get('player').paused).toBe(true);
+    expect(player.getPlaybackPosition()).toBe(at);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(player.play()).toBe(false);
+    expect(player.step()).toBe(false);
+    expect(player.seekPlayback(0)).toBe(false);
+    expect(player.playPlaybackRange(0, timeline.durationMs)).toBe(false);
+    vi.advanceTimersByTime(60_000);
+    expect(player.getPlaybackPosition()).toBe(at);
+    expect(state.export()).toEqual(saved);
+    expect(chat.querySelector('.typing-row')).toBe(typing);
+    expect(chat.innerHTML).toBe(html);
+    expect(header.innerHTML).toBe(headerHtml);
+    expect(chat.scrollTop).toBe(21);
+
+    release();
+    release(); // safe on cancel/failure/success races
+    expect(player.getPlaybackPosition()).toBe(at);
+    expect(state.get('player').paused).toBe(true);
+    expect(chat.innerHTML).toBe(html);
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(timeline.durationMs - at);
+    expect(player.getPlaybackPosition()).toBe(timeline.durationMs);
+    expect(texts()).toEqual(['Soru', 'Bekleyen yanıt', 'Son']);
+    expect(player.isPlayerPlaying()).toBe(false);
+  });
+
+  it('freezes a selected loop and a pending single step, including when the step is already marked paused', () => {
+    load('Me: Bir\n@wait 1000\nMe: İki');
+    const timeline = player.getPlaybackTimeline();
+    const start = timeline.entries[0].endMs;
+    player.playPlaybackRange(start, timeline.durationMs, { loop: true });
+    vi.advanceTimersByTime(123);
+    const at = player.getPlaybackPosition();
+    let release = player.suspendPlaybackForExport();
+    vi.advanceTimersByTime(10_000);
+    expect(player.getPlaybackPosition()).toBe(at);
+    expect(texts()).toEqual(['Bir']);
+    release();
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['Bir', 'İki']);
+    expect(player.isPlayerPlaying()).toBe(false);
+
+    player.seekPlayback(0);
+    expect(player.step()).toBe(true);
+    vi.advanceTimersByTime(30);
+    expect(state.get('player').paused).toBe(true);
+    release = player.suspendPlaybackForExport();
+    vi.advanceTimersByTime(6_000);
+    expect(player.getPlaybackPosition()).toBe(30);
+    expect(texts()).toEqual([]);
+    release();
+    expect(player.step()).toBe(true);
+    vi.advanceTimersByTime(50);
+    expect(texts()).toEqual(['Bir']);
+  });
+
+  it('does not rebuild a paused scene, and keeps live-only histories untouched', () => {
+    load('Me: Örnek\nAli: Yanıt');
+    const timeline = player.getPlaybackTimeline();
+    const at = timeline.entries[1].startMs + 10;
+    player.seekPlayback(at);
+    const chat = document.getElementById('chatBody');
+    const typing = chat.querySelector('.typing-row');
+    const saved = structuredClone(state.export());
+    let notifications = 0;
+    const unsubscribe = state.subscribe(path => { if (path === 'player.playback') notifications++; });
+    const release = player.suspendPlaybackForExport();
+    release();
+    expect(player.getPlaybackPosition()).toBe(at);
+    expect(chat.querySelector('.typing-row')).toBe(typing);
+    expect(state.export()).toEqual(saved);
+    expect(notifications).toBe(0);
+    unsubscribe();
+
+    player.reset();
+    state.set('player.script', '');
+    chat.innerHTML = '<p>Canlı geçmiş</p>';
+    chat.scrollTop = 37;
+    const before = structuredClone(state.export());
+    const releaseLive = player.suspendPlaybackForExport();
+    vi.advanceTimersByTime(3000);
+    releaseLive();
+    expect(chat.innerHTML).toBe('<p>Canlı geçmiş</p>');
+    expect(chat.scrollTop).toBe(37);
+    expect(state.export()).toEqual(before);
+  });
+
+  it('guards overlapping export releases and ignores a stale release after switching conversations or editing', () => {
+    const original = state.get('conversations.activeId');
+    const other = state.addConversation({ title: 'Yeni sohbet' });
+    state.selectConversation(original);
+    load('Me: İlk\n@wait 500\nMe: Son');
+    player.play();
+    vi.advanceTimersByTime(30);
+    const releaseOne = player.suspendPlaybackForExport();
+    const releaseTwo = player.suspendPlaybackForExport();
+    releaseOne();
+    releaseOne();
+    expect(player.play()).toBe(false);
+    state.selectConversation(other.id);
+    load('Me: Yeni');
+    player.play();
+    vi.advanceTimersByTime(30);
+    const newRelease = player.suspendPlaybackForExport();
+    releaseTwo();
+    expect(player.play()).toBe(false);
+    expect(player.getPlaybackPosition()).toBe(30);
+    newRelease();
+    expect(player.play()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['Yeni']);
+
+    player.seekPlayback(0);
+    player.play();
+    const editedRelease = player.suspendPlaybackForExport();
+    state.set('player.script', 'Me: Düzenlenmiş');
+    document.getElementById('scriptBox').value = 'Me: Düzenlenmiş';
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(20);
+    editedRelease();
+    expect(player.isPlayerPlaying()).toBe(true);
+    vi.runAllTimers();
+    expect(texts()).toEqual(['Düzenlenmiş']);
+  });
+});

@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openImageExport } from '../js/ui/export-dialog.js';
 import { prepareExport } from '../js/features/export-renderer.js';
 import { createImageZip } from '../js/features/export-zip.js';
-import { getVideoCapabilities, recordVideoExperiment } from '../js/features/video-experiment.js';
+import { getVideoCapabilities, getVideoExportPlan, recordSceneVideo } from '../js/features/video-experiment.js';
+import { createSceneTimeline } from '../js/features/timeline.js';
+import { suspendPlaybackForExport } from '../js/features/player.js';
 
 vi.mock('../js/features/export-snapshot.js', () => ({
   createExportSnapshot: () => ({ messageCount: 100, rows: Array.from({ length: 100 }, () => ({})) }),
@@ -12,8 +14,16 @@ vi.mock('../js/features/export-renderer.js', () => ({ prepareExport: vi.fn() }))
 vi.mock('../js/features/export-zip.js', () => ({ createImageZip: vi.fn() }));
 vi.mock('../js/features/video-experiment.js', () => ({
   getVideoCapabilities: vi.fn(),
-  recordVideoExperiment: vi.fn(),
+  getVideoExportPlan: vi.fn(),
+  recordSceneVideo: vi.fn(),
+  VIDEO_QUALITIES: [
+    { id: 'standard', label: 'Standart', width: 360, height: 640 },
+    { id: 'high', label: 'Yüksek', width: 540, height: 960 },
+  ],
 }));
+
+vi.mock('../js/features/timeline.js', () => ({ createSceneTimeline: vi.fn() }));
+vi.mock('../js/features/player.js', () => ({ suspendPlaybackForExport: vi.fn() }));
 
 const get = id => document.getElementById(id);
 const change = (id, value) => {
@@ -22,7 +32,7 @@ const change = (id, value) => {
 };
 const submit = () => get('exportGenerate').click();
 const png = () => new Blob(['png'], { type: 'image/png' });
-let modal;
+let modal, releasePlayback;
 function mockSession(count = 3, opts = {}) {
   const session = {
     pages: Array.from({ length: count }, (_, i) => ({ start: i, end: i + 1, width: 390, height: 693 })),
@@ -41,7 +51,17 @@ describe('image output dialog', () => {
     vi.mocked(prepareExport).mockReset();
     vi.mocked(createImageZip).mockReset();
     vi.mocked(getVideoCapabilities).mockReset().mockReturnValue({ supported: false, formats: [], reason: 'Bu tarayıcı video kaydını desteklemiyor.' });
-    vi.mocked(recordVideoExperiment).mockReset();
+    vi.mocked(recordSceneVideo).mockReset();
+    vi.mocked(createSceneTimeline).mockReset().mockReturnValue({ durationMs: 60000, entries: [{}] });
+    vi.mocked(getVideoExportPlan).mockReset().mockImplementation((timeline, opts) => {
+      if (!Number.isFinite(opts.startMs) || !Number.isFinite(opts.endMs) || opts.startMs < 0 ||
+          opts.startMs >= opts.endMs || opts.endMs > timeline.durationMs) throw new Error('Geçerli bir zaman aralığı seçin.');
+      const high = opts.quality === 'high';
+      return { ...opts, width: high ? 540 : 360, height: high ? 960 : 640,
+        sceneDurationMs: opts.endMs - opts.startMs, durationMs: opts.endMs - opts.startMs + 250, fps: 24, frameCount: 4 };
+    });
+    releasePlayback = vi.fn();
+    vi.mocked(suspendPlaybackForExport).mockReset().mockReturnValue(releasePlayback);
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
     URL.createObjectURL = vi.fn(() => 'blob:preview-' + Math.random());
     URL.revokeObjectURL = vi.fn();
@@ -169,7 +189,7 @@ describe('image output dialog', () => {
     expect(URL.createObjectURL).not.toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });
-  describe('video experiment', () => {
+  describe('video output', () => {
     const webm = { mimeType: 'video/webm;codecs=vp9', label: 'WebM (VP9)', extension: 'webm' };
     const mp4 = { mimeType: 'video/mp4;codecs=avc1.42E01E', label: 'MP4 (H.264)', extension: 'mp4' };
     function setup(formats = [webm]) {
@@ -195,33 +215,94 @@ describe('image output dialog', () => {
       expect(get('videoFormat').options).toHaveLength(0);
       expect(get('videoGenerate').disabled).toBe(true);
       get('videoGenerate').click();
-      expect(recordVideoExperiment).not.toHaveBeenCalled();
+      expect(recordSceneVideo).not.toHaveBeenCalled();
       get('exportModeImage').click();
       submit();
       await vi.waitFor(() => expect(session.renderPage).toHaveBeenCalledTimes(1));
     });
 
+    it('starts from timeline selection in video mode, estimates dimensions and milliseconds, and submits the chosen range', async () => {
+      getVideoCapabilities.mockReturnValue({ supported: true, formats: [mp4, webm] });
+      recordSceneVideo.mockResolvedValueOnce(videoResult(mp4.mimeType));
+      modal = openImageExport({ videoRange: { startMs: 5123, endMs: 23250 } });
+      expect(get('exportModeVideo').getAttribute('aria-pressed')).toBe('true');
+      expect(get('videoScope').value).toBe('range');
+      expect(get('videoRangeStart').value).toBe('5.123');
+      expect(get('videoRangeEnd').value).toBe('23.25');
+      expect(get('videoEstimate').textContent).toContain('18,377 sn');
+      expect(get('videoEstimate').textContent).toContain('son kare +0,25 sn');
+      expect(get('videoFormat').value).toBe(mp4.mimeType);
+      change('videoQuality', 'high');
+      expect(get('videoEstimate').textContent).toContain('540 × 960 px');
+      get('videoGenerate').click();
+      expect(recordSceneVideo).toHaveBeenCalledWith(expect.objectContaining({
+        startMs: 5123, endMs: 23250, quality: 'high', mimeType: mp4.mimeType,
+      }));
+      await vi.waitFor(() => expect(get('videoOutput').hidden).toBe(false));
+    });
+
+    it('prevents an invalid or too costly range before freezing playback and supplies alternatives', () => {
+      setup();
+      expect(get('videoEstimate').textContent).toContain('60,25 sn');
+      change('videoScope', 'range');
+      change('videoRangeStart', 20);
+      change('videoRangeEnd', 10);
+      expect(get('videoGenerate').disabled).toBe(true);
+      expect(get('videoEstimate').textContent).toContain('Geçerli bir zaman aralığı');
+      get('videoGenerate').click();
+      expect(recordSceneVideo).not.toHaveBeenCalled();
+      expect(suspendPlaybackForExport).not.toHaveBeenCalled();
+      change('videoRangeEnd', 30);
+      expect(get('videoGenerate').disabled).toBe(false);
+      getVideoExportPlan.mockImplementationOnce(() => { throw new Error('Bellek sınırı. Standart çözünürlüğü deneyin.'); });
+      change('videoQuality', 'high');
+      expect(get('videoEstimate').textContent).toContain('Bellek sınırı');
+      expect(get('videoFallback').hidden).toBe(false);
+      get('videoFallbackPng').click();
+      expect(get('exportScope').value).toBe('all');
+      expect(get('exportFormat').value).toBe('9:16');
+      expect(get('exportScale').value).toBe('1');
+      expect(get('exportModeImage').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('provides the clean recording fallback on devices without video support', () => {
+      const onCleanRecord = vi.fn();
+      modal = openImageExport({ onCleanRecord });
+      get('exportModeVideo').click();
+      expect(get('videoFallback').hidden).toBe(false);
+      expect(get('videoFallbackRecord').hidden).toBe(false);
+      get('videoFallbackRecord').click();
+      expect(onCleanRecord).toHaveBeenCalledTimes(1);
+      expect(suspendPlaybackForExport).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(get('trigger'));
+    });
+
     it('only lists native formats, reports progress, previews and downloads the actual video format', async () => {
       let complete;
-      recordVideoExperiment.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+      recordSceneVideo.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
       setup([webm, mp4]);
       expect(get('exportModeVideo').getAttribute('aria-pressed')).toBe('true');
       expect(get('exportScope').closest('form').hidden).toBe(true);
       expect(Array.from(get('videoFormat').options, item => item.value)).toEqual([webm.mimeType, mp4.mimeType]);
       change('videoFormat', mp4.mimeType);
       get('videoGenerate').click();
-      const call = recordVideoExperiment.mock.calls[0][0];
+      const call = recordSceneVideo.mock.calls[0][0];
       expect(call.mimeType).toBe(mp4.mimeType);
       expect(call.signal).toBeInstanceOf(AbortSignal);
+      expect(call.timeline).toBe(createSceneTimeline.mock.results[0].value);
+      expect(call).toMatchObject({ startMs: 0, endMs: 60000, quality: 'standard' });
+      expect(suspendPlaybackForExport).toHaveBeenCalledTimes(1);
+      expect(releasePlayback).not.toHaveBeenCalled();
       expect(get('exportModeImage').disabled).toBe(true);
       expect(get('videoGenerate').disabled).toBe(true);
       expect(get('videoCancel').hidden).toBe(false);
-      call.onProgress({ phase: 'recording', current: 5, total: 15, elapsedMs: 5000, durationMs: 15000 });
-      expect(get('exportProgress').value).toBe(5);
-      expect(get('exportStatus').textContent).toContain('5,0 / 15 sn');
+      call.onProgress({ phase: 'recording', current: 5000, total: 60250, elapsedMs: 5000, durationMs: 60250 });
+      expect(get('exportProgress').value).toBe(5000);
+      expect(get('exportStatus').textContent).toContain('5,0 / 60,25 sn');
       complete(videoResult(mp4.mimeType));
       await vi.waitFor(() => expect(get('videoDownload').disabled).toBe(false));
       expect(get('videoOutput').hidden).toBe(false);
+      expect(releasePlayback).toHaveBeenCalledTimes(1);
       expect(get('videoDetails').textContent).toContain('360 × 640 px · MP4');
       expect(get('exportWarnings').textContent).toContain('Son görünüm');
       expect(get('videoPreview').controls).toBe(true);
@@ -240,50 +321,56 @@ describe('image output dialog', () => {
 
     it('aborts on cancel, guards against overlapping jobs, and ignores late results', async () => {
       let complete;
-      recordVideoExperiment.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+      recordSceneVideo.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
       setup();
       get('videoGenerate').click();
-      const call = recordVideoExperiment.mock.calls[0][0];
+      const call = recordSceneVideo.mock.calls[0][0];
       get('videoCancel').click();
       expect(call.signal.aborted).toBe(true);
+      expect(releasePlayback).not.toHaveBeenCalled();
       expect(get('videoOutput').hidden).toBe(true);
       expect(get('videoGenerate').disabled).toBe(true);
       expect(get('exportModeImage').disabled).toBe(true);
       expect(get('exportStatus').textContent).toContain('Projeniz değişmedi');
       get('videoGenerate').click();
-      expect(recordVideoExperiment).toHaveBeenCalledTimes(1);
+      expect(recordSceneVideo).toHaveBeenCalledTimes(1);
       call.onProgress({ phase: 'preparing', current: 1, total: 2 });
       expect(get('exportStatus').textContent).not.toContain('Kareler hazırlanıyor');
       complete(videoResult());
       await vi.waitFor(() => expect(get('videoGenerate').disabled).toBe(false));
+      expect(releasePlayback).toHaveBeenCalledTimes(1);
       expect(get('videoOutput').hidden).toBe(true);
       expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
 
     it('aborts on Escape, restores focus, and never publishes results after close', async () => {
       let complete;
-      recordVideoExperiment.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+      recordSceneVideo.mockImplementation(() => new Promise(resolve => { complete = resolve; }));
       setup();
       get('videoGenerate').click();
-      const { signal } = recordVideoExperiment.mock.calls[0][0];
+      const { signal } = recordSceneVideo.mock.calls[0][0];
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       expect(signal.aborted).toBe(true);
+      expect(releasePlayback).not.toHaveBeenCalled();
       expect(document.activeElement).toBe(get('trigger'));
       complete(videoResult());
-      await Promise.resolve();
+      await vi.waitFor(() => expect(releasePlayback).toHaveBeenCalledTimes(1));
       expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
 
     it('shows recorder errors and lets the user select another native format', async () => {
-      recordVideoExperiment.mockRejectedValueOnce(new Error('Bu biçim kaydedilemedi.'));
+      recordSceneVideo.mockRejectedValueOnce(new Error('Bu biçim kaydedilemedi.'));
       setup([webm, mp4]);
       get('videoGenerate').click();
       await vi.waitFor(() => expect(get('exportError').hidden).toBe(false));
       expect(get('exportError').textContent).toContain('kaydedilemedi');
       expect(get('videoGenerate').disabled).toBe(false);
+      expect(releasePlayback).toHaveBeenCalledTimes(1);
+      expect(get('videoFallback').hidden).toBe(false);
+      expect(get('videoGenerate').textContent).toContain('Yeniden dene');
       change('videoFormat', mp4.mimeType);
       expect(get('exportError').hidden).toBe(true);
-      recordVideoExperiment.mockResolvedValueOnce(videoResult(mp4.mimeType));
+      recordSceneVideo.mockResolvedValueOnce(videoResult(mp4.mimeType));
       get('videoGenerate').click();
       await vi.waitFor(() => expect(get('videoOutput').hidden).toBe(false));
     });
