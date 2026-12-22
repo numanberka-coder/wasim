@@ -109,6 +109,20 @@ describe('Faz 70 visual timeline editor', () => {
     expect($('timelinePosition').textContent).toContain('0,5 sn');
   });
 
+  it('passes the exact selected timeline range to video output after closing the editor', () => {
+    const output = vi.fn(() => expect(surfaceManager.size()).toBe(0));
+    modal = openTimelineEditor({ onExportRange: output });
+    chip('b').click();
+    $('timelineUseSelectionBtn').click();
+    const wait = getPlaybackTimeline().entries[1];
+    expect($('timelineExportRangeBtn').hidden).toBe(false);
+    change($('timelineRangeEnd'), 0);
+    expect($('timelineExportRangeBtn').disabled).toBe(true);
+    $('timelineUseSelectionBtn').click();
+    $('timelineExportRangeBtn').click();
+    expect(output).toHaveBeenCalledWith({ startMs: wait.startMs, endMs: wait.endMs });
+  });
+
   it('highlights the selected range, disables invalid ranges and closes before loop preview', () => {
     const preview = vi.fn(() => expect(surfaceManager.size()).toBe(0));
     open(preview);

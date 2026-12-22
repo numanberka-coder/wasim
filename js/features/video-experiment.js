@@ -1,5 +1,6 @@
-// Experimental, local-only video pipeline. Prepare a small fixed set of
-// rendered scene states, then feed them to a real-time MediaRecorder stream.
+// Local-only video pipeline. Render distinct scene states before encoding so
+// DOM rendering does not make the video clock drift. Bound raw-frame memory
+// and encoded output explicitly; do not silently crop/downgrade a selection.
 import { createSceneTimeline, timelineFrameAt } from './timeline.js';
 import { projectExportEvents } from './export-snapshot.js';
 import { createVideoFrameRenderer } from './export-renderer.js';
@@ -15,6 +16,20 @@ export const VIDEO_EXPERIMENT = Object.freeze({
   maxEncodedBytes: 24 * 1024 * 1024,
 });
 
+export const VIDEO_QUALITIES = Object.freeze([
+  Object.freeze({ id: 'standard', label: 'Standart', width: 360, height: 640, bitrate: 1_500_000 }),
+  Object.freeze({ id: 'high', label: 'Yüksek', width: 540, height: 960, bitrate: 2_700_000 }),
+]);
+
+export const VIDEO_EXPORT_LIMITS = Object.freeze({
+  maxRangeMs: 180000,
+  finalHoldMs: 250,
+  fps: 24,
+  maxFrames: 120,
+  maxRawBytes: 96 * 1024 * 1024,
+  maxEncodedBytes: 64 * 1024 * 1024,
+});
+
 const CANDIDATES = [
   { mimeType: 'video/mp4;codecs=avc1.42001f', label: 'MP4 (H.264)', extension: 'mp4' },
   { mimeType: 'video/mp4', label: 'MP4', extension: 'mp4' },
@@ -23,10 +38,10 @@ const CANDIDATES = [
   { mimeType: 'video/webm', label: 'WebM', extension: 'webm' },
 ];
 
-function abortError() { return new DOMException('Video deneyi iptal edildi.', 'AbortError'); }
+function abortError() { return new DOMException('Video kaydı iptal edildi.', 'AbortError'); }
 function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 function checkVisible() {
-  if (document.visibilityState === 'hidden') throw new Error('Video deneyi sırasında bu sayfayı açık tutun.');
+  if (document.visibilityState === 'hidden') throw new Error('Video kaydı sırasında bu sayfayı açık tutun.');
 }
 
 /** Browser capability probe, not a promise of an encoder actually starting. */
@@ -51,22 +66,29 @@ export function getVideoCapabilities() {
 const VISIBLE_EVENTS = new Set([EventType.MESSAGE, EventType.ADD, EventType.LEAVE, EventType.SYSTEM, EventType.REACTION]);
 
 /**
- * State changes occur at timeline boundaries. No expensive DOM capture is
- * required for frames between them. Ignore nonvisual effects (tick defaults,
- * waits, typing's completion if no indicator changed).
+ * Boundaries that can change the visible scene. A range begins with the exact
+ * projection at startMs (including earlier history); all reached effects are
+ * kept at the original speed. timeMs is relative to the output, positionMs
+ * is the source scene clock. When the endpoint has no visible changes it is
+ * already represented by the last frame.
  */
-export function planVideoFrames(timeline, { durationMs = VIDEO_EXPERIMENT.durationMs, maxFrames = VIDEO_EXPERIMENT.maxFrames } = {}) {
-  if (!timeline?.entries?.length) throw new Error('Video deneyi için önce oynatılabilir bir senaryo yazın.');
-  const timestamps = new Set([0]);
+function collectFrames(timeline, { startMs, endMs, maxFrames, inclusiveEnd, limitMessage }) {
+  if (!timeline?.entries?.length) throw new Error('Video çıktısı için önce oynatılabilir bir senaryo yazın.');
+  const includes = ms => ms >= startMs && (inclusiveEnd ? ms <= endMs : ms < endMs);
+  const timestamps = new Set([startMs]);
   for (const entry of timeline.entries) {
-    if (entry.startMs >= durationMs) break;
-    timestamps.add(entry.startMs);
-    if (entry.endMs < durationMs) timestamps.add(entry.endMs);
+    if (entry.startMs > endMs) break;
+    // Waits and tick defaults don't redraw existing messages. Typing start
+    // and end, message delivery, visible system effects and reactions do.
+    if (entry.typing && includes(entry.startMs)) timestamps.add(entry.startMs);
+    if ((entry.typing || VISIBLE_EVENTS.has(entry.event.type)) && includes(entry.endMs)) timestamps.add(entry.endMs);
   }
+  if (inclusiveEnd) timestamps.add(endMs);
+
   let previous = null;
   const frames = [];
-  for (const timeMs of [...timestamps].sort((a, b) => a - b)) {
-    const frame = timelineFrameAt(timeline, timeMs);
+  for (const positionMs of [...timestamps].sort((a, b) => a - b)) {
+    const frame = timelineFrameAt(timeline, positionMs);
     const key = JSON.stringify([
       frame.events.filter(event => VISIBLE_EVENTS.has(event.type)).length,
       frame.typing || null,
@@ -74,12 +96,54 @@ export function planVideoFrames(timeline, { durationMs = VIDEO_EXPERIMENT.durati
     ]);
     if (key === previous) continue;
     previous = key;
-    frames.push({ timeMs, ...frame });
-    if (frames.length > maxFrames) {
-      throw new Error('İlk 15 saniyede çok fazla görüntü değişimi var. Daha yavaş bir sahneyle yeniden deneyin.');
-    }
+    frames.push({ timeMs: positionMs - startMs, ...frame });
+    if (frames.length > maxFrames) throw new Error(limitMessage);
   }
   return frames;
+}
+
+// Keep Phase 69's 15-second experiment API available for existing consumers.
+export function planVideoFrames(timeline, { durationMs = VIDEO_EXPERIMENT.durationMs, maxFrames = VIDEO_EXPERIMENT.maxFrames } = {}) {
+  return collectFrames(timeline, {
+    startMs: 0, endMs: durationMs, maxFrames, inclusiveEnd: false,
+    limitMessage: 'İlk 15 saniyede çok fazla görüntü değişimi var. Daha yavaş bir sahneyle yeniden deneyin.',
+  });
+}
+
+/** Calculate a safe, complete recording before allocating any canvases. */
+export function getVideoExportPlan(timeline, { startMs = 0, endMs = timeline?.durationMs, quality = 'standard' } = {}) {
+  if (!timeline?.entries?.length || !Number.isSafeInteger(timeline.durationMs) || timeline.durationMs < 0) {
+    throw new Error('Video çıktısı için önce oynatılabilir bir senaryo yazın.');
+  }
+  const preset = VIDEO_QUALITIES.find(item => item.id === quality);
+  if (!preset) throw new Error('Video çözünürlüğü geçersiz. Desteklenen bir seçenek seçin.');
+  if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs) || startMs < 0 ||
+      endMs > timeline.durationMs || endMs < startMs || (endMs === startMs && timeline.durationMs !== 0)) {
+    throw new Error('Başlangıç ve bitiş zamanlarını sahne süresi içinde geçerli bir aralık olarak seçin.');
+  }
+  const sceneDurationMs = endMs - startMs;
+  if (sceneDurationMs > VIDEO_EXPORT_LIMITS.maxRangeMs) {
+    throw new Error('Tek video en fazla 180 saniyelik bir sahne aralığını alabilir. Daha kısa bir zaman aralığı seçin.');
+  }
+  const { width, height, bitrate } = preset;
+  // Four bytes per pixel + two frame-sized buffers (output/scratch).
+  // This is a conservative estimate, not a measurement of browser memory.
+  const frameBytes = width * height * 4;
+  const maxFrames = Math.min(VIDEO_EXPORT_LIMITS.maxFrames, Math.floor(VIDEO_EXPORT_LIMITS.maxRawBytes / frameBytes) - 2);
+  const frames = collectFrames(timeline, {
+    startMs, endMs, maxFrames, inclusiveEnd: true,
+    limitMessage: `Bu aralıkta ${width} × ${height} çözünürlük için çok fazla görüntü değişimi var (en fazla ${maxFrames}). Daha kısa bir zaman aralığı veya daha düşük çözünürlük seçin; seri PNG de alabilirsiniz.`,
+  });
+  return {
+    startMs, endMs, quality, width, height, bitrate, sceneDurationMs,
+    durationMs: sceneDurationMs + VIDEO_EXPORT_LIMITS.finalHoldMs,
+    finalHoldMs: VIDEO_EXPORT_LIMITS.finalHoldMs,
+    fps: VIDEO_EXPORT_LIMITS.fps,
+    frameCount: frames.length,
+    estimatedMemoryBytes: (frames.length + 2) * frameBytes,
+    maxFrames, maxEncodedBytes: VIDEO_EXPORT_LIMITS.maxEncodedBytes,
+    frames,
+  };
 }
 
 function report(callback, detail) {
@@ -88,9 +152,9 @@ function report(callback, detail) {
   try { callback?.(detail); } catch { /* Recording owns its cleanup. */ }
 }
 
-async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
+async function recordCanvasFrames(frames, mimeType, signal, onProgress, options) {
   checkAbort(signal); checkVisible();
-  const { width, height, durationMs, fps, bitrate, maxEncodedBytes } = VIDEO_EXPERIMENT;
+  const { width, height, durationMs, fps, bitrate, maxEncodedBytes } = options;
   const output = document.createElement('canvas');
   output.width = width; output.height = height;
   let stream;
@@ -103,7 +167,7 @@ async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
     try { recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate }); }
     catch { throw new Error('Seçilen video biçimi başlatılamadı. Desteklenen başka bir biçimi deneyin.'); }
     return await new Promise((resolve, reject) => {
-      let timer, deadline, start, elapsedMs = 0, settled = false, index = 0, bytes = 0, lastReport = -250;
+      let timer, deadline, start, elapsedMs = 0, settled = false, index = 0, bytes = 0, lastReport = -250, lastChange = 0;
       const chunks = [];
       function cleanup() {
         clearTimeout(timer); clearTimeout(deadline);
@@ -121,7 +185,7 @@ async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
       }
       function cancel() { fail(abortError()); }
       function visibility() {
-        if (document.visibilityState === 'hidden') fail(new Error('Video deneyi sırasında sayfa arka plana geçti. Yeniden deneyin.'));
+        if (document.visibilityState === 'hidden') fail(new Error('Video kaydı sırasında sayfa arka plana geçti. Yeniden deneyin.'));
       }
       function tick() {
         if (settled) return;
@@ -131,10 +195,18 @@ async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
           const elapsed = performance.now() - start;
           // Keep the last state visible until the requested duration. Use a
           // monotonic clock instead of counting timers (which can drift).
-          const sceneTime = Math.min(elapsed, durationMs - 1);
+          if (elapsed > durationMs + 200) throw new Error('Cihaz kayıt hızını koruyamadı. Daha kısa bir aralık veya daha düşük çözünürlük deneyin.');
+          const sceneTime = Math.min(elapsed, durationMs);
+          const previousIndex = index;
           while (index + 1 < frames.length && frames[index + 1].timeMs <= sceneTime) index++;
+          if (previousIndex !== index) lastChange = elapsed;
           ctx.drawImage(frames[index].canvas, 0, 0);
           if (elapsed >= durationMs) {
+            // A suspended/busy tab can advance time without allowing a
+            // frame to be captured. The explicit end hold must not vanish.
+            if (options.finalHoldMs && elapsed - lastChange < options.finalHoldMs / 2) {
+              throw new Error('Cihaz son görüntüyü yeterince gösteremedi. Daha kısa bir aralık veya daha düşük çözünürlük deneyin.');
+            }
             elapsedMs = elapsed;
             recorder.stop();
             report(onProgress, { phase: 'recording', current: durationMs, total: durationMs, elapsedMs, durationMs });
@@ -151,7 +223,7 @@ async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
         if (!event.data?.size || settled) return;
         bytes += event.data.size;
         if (bytes > maxEncodedBytes) {
-          fail(new Error('Video deneyi güvenli dosya boyutunu aştı.')); return;
+          fail(new Error('Video güvenli dosya boyutunu aştı. Daha kısa bir aralık veya düşük çözünürlük deneyin.')); return;
         }
         chunks.push(event.data);
       };
@@ -183,32 +255,40 @@ async function recordCanvasFrames(frames, mimeType, signal, onProgress) {
 
 let recording = false;
 
-/**
- * Record the first 15 s of the authored scene, preserving image exports and
- * the live editor. This is a real browser experiment, not an MP4 guarantee.
- */
-export async function recordVideoExperiment({ timeline, mimeType, signal, onProgress } = {}) {
+function sceneWarnings(scene) {
+  return scene.summary?.errors || scene.summary?.warnings
+    ? ['Senaryodaki doğrulama bildirimleri nedeniyle bazı satırlar eksik olabilir.']
+    : [];
+}
+
+async function recordPlan({ scene, plan, options, mimeType, signal, onProgress, warnings }) {
   checkAbort(signal); checkVisible();
-  if (recording) throw new Error('Önceki video deneyi henüz kapanıyor. Biraz sonra yeniden deneyin.');
+  if (recording) throw new Error('Önceki video kaydı henüz kapanıyor. Biraz sonra yeniden deneyin.');
   const capabilities = getVideoCapabilities();
   if (!capabilities.supported) throw new Error(capabilities.reason);
   const selected = mimeType || capabilities.formats[0].mimeType;
   if (!capabilities.formats.some(format => format.mimeType === selected)) throw new Error('Bu video biçimi tarayıcıda desteklenmiyor.');
-  const scene = timeline || createSceneTimeline();
-  const plan = planVideoFrames(scene);
-  const { width, height, durationMs, fps } = VIDEO_EXPERIMENT;
-  const warnings = [];
-  if (scene.durationMs > durationMs) warnings.push('Deney, senaryonun yalnızca ilk 15 saniyesini kaydeder.');
-  else if (scene.durationMs < durationMs) warnings.push('Senaryo erken biterse son görüntü 15 saniyeye kadar tutulur.');
-  if (scene.summary?.errors || scene.summary?.warnings) warnings.push('Senaryodaki doğrulama bildirimleri nedeniyle bazı satırlar eksik olabilir.');
+  const { width, height, durationMs, fps } = options;
   recording = true;
   const frames = [];
   const preparationStart = performance.now();
+  const local = new AbortController();
+  const propagateAbort = () => local.abort();
+  let hidden = false;
+  const visibility = () => {
+    if (document.visibilityState === 'hidden') {
+      hidden = true;
+      local.abort();
+    }
+  };
+  signal?.addEventListener('abort', propagateAbort, { once: true });
+  document.addEventListener('visibilitychange', visibility);
   let renderer;
   try {
-    renderer = await createVideoFrameRenderer({ width, height, signal });
+    checkAbort(signal); checkVisible();
+    renderer = await createVideoFrameRenderer({ width, height, signal: local.signal });
     for (let i = 0; i < plan.length; i++) {
-      checkAbort(signal); checkVisible();
+      checkAbort(local.signal); checkVisible();
       report(onProgress, { phase: 'preparing', current: i, total: plan.length });
       const entry = plan[i];
       const snapshot = projectExportEvents({
@@ -219,24 +299,52 @@ export async function recordVideoExperiment({ timeline, mimeType, signal, onProg
         settings: scene.messageTimes,
         fallbackTime: scene.fallbackTime,
       });
-      const canvas = await renderer.renderFrame(snapshot, { typing: entry.typing, members: entry.members, signal });
+      const canvas = await renderer.renderFrame(snapshot, { typing: entry.typing, members: entry.members, signal: local.signal });
       frames.push({ timeMs: entry.timeMs, canvas });
     }
+    report(onProgress, { phase: 'preparing', current: plan.length, total: plan.length });
     warnings.push(...new Set(renderer.warnings));
     renderer.dispose(); renderer = null;
-    checkAbort(signal); checkVisible();
+    checkAbort(local.signal); checkVisible();
     const preparationMs = performance.now() - preparationStart;
-    const captured = await recordCanvasFrames(frames, selected, signal, onProgress);
-    // Estimate raw frame buffers and output canvas only. Codec/browser/image
-    // caches may use additional memory; do not claim measured total RSS.
-    const estimatedMemoryBytes = (frames.length + 2) * width * height * 4;
+    const captured = await recordCanvasFrames(frames, selected, local.signal, onProgress, options);
     return {
       ...captured, width, height, durationMs, fps, preparationMs,
-      frameCount: frames.length, estimatedMemoryBytes, warnings,
+      frameCount: frames.length, estimatedMemoryBytes: (frames.length + 2) * width * height * 4, warnings,
     };
+  } catch (error) {
+    if (hidden) throw new Error('Video kaydı sırasında sayfa arka plana geçti. Bu sayfayı açık tutarak yeniden deneyin.');
+    throw error;
   } finally {
+    signal?.removeEventListener('abort', propagateAbort);
+    document.removeEventListener('visibilitychange', visibility);
     renderer?.dispose();
     for (const frame of frames) { frame.canvas.width = 0; frame.canvas.height = 0; }
     recording = false;
   }
+}
+
+/** Record the complete scene or an explicitly selected time range. */
+export async function recordSceneVideo({ timeline, startMs, endMs, quality, mimeType, signal, onProgress } = {}) {
+  checkAbort(signal); checkVisible();
+  const scene = timeline || createSceneTimeline();
+  const details = getVideoExportPlan(scene, { startMs, endMs, quality });
+  const { frames, ...options } = details;
+  const warnings = sceneWarnings(scene);
+  return {
+    ...options,
+    ...await recordPlan({ scene, plan: frames, options, mimeType, signal, onProgress, warnings }),
+  };
+}
+
+/** Legacy Phase 69 preview, retained for backwards compatibility. */
+export async function recordVideoExperiment({ timeline, mimeType, signal, onProgress } = {}) {
+  checkAbort(signal); checkVisible();
+  const scene = timeline || createSceneTimeline();
+  const plan = planVideoFrames(scene);
+  const { durationMs } = VIDEO_EXPERIMENT;
+  const warnings = sceneWarnings(scene);
+  if (scene.durationMs > durationMs) warnings.push('Deney, senaryonun yalnızca ilk 15 saniyesini kaydeder.');
+  else if (scene.durationMs < durationMs) warnings.push('Senaryo erken biterse son görüntü 15 saniyeye kadar tutulur.');
+  return recordPlan({ scene, plan, options: VIDEO_EXPERIMENT, mimeType, signal, onProgress, warnings });
 }

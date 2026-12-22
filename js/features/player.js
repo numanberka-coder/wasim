@@ -31,6 +31,7 @@ let positionMs = 0;
 let runAnchor = null;
 let timelineTyping = null;
 let needsRebuild = false;
+let exportSuspension = null;
 
 function ownsActiveScene() {
   return Boolean(playbackOwner && playbackOwner === state.get('player') && playbackOwner.queueTarget === currentTarget());
@@ -95,6 +96,7 @@ function scheduleTyping(callback, delay, row = null) {
 // append its message to the newly selected conversation.
 state.subscribe((path, detail) => {
   if (path === 'player.playback') return;
+  activeExportSuspension();
   syncReplyDraft(path);
   if (path === 'player.script' && detail?.preview && isAuthorMode()) authorPreviewTarget = currentTarget();
   if (!path || path === 'conversations' || path === 'conversations.activeId' || path === 'interactive.mode') {
@@ -176,10 +178,10 @@ function getTypingDuration(text) {
 /**
  * Pause playback
  */
-function pause() {
+function pause({ preserveTimelineTyping = false } = {}) {
   positionMs = elapsedPosition();
   runAnchor = null;
-  clearTimelineTyping();
+  if (!preserveTimelineTyping) clearTimelineTyping();
   playbackGeneration++;
   running = false;
   pendingTimers.forEach(timer => clearTimeout(timer));
@@ -207,6 +209,45 @@ function pause() {
   }
 
   notifyPlaybackState();
+}
+
+function activeExportSuspension() {
+  // A different conversation, replaced player or explicit playback action
+  // supersedes the suspended preview. A late recorder completion must not
+  // seek, rebuild or otherwise alter that new scene.
+  if (exportSuspension && (exportSuspension.owner !== state.get('player') ||
+      exportSuspension.target !== currentTarget() || exportSuspension.generation !== playbackGeneration)) {
+    exportSuspension = null;
+  }
+  return exportSuspension;
+}
+
+/**
+ * Hold the live authored preview at its exact scene time during isolated video
+ * rendering. Keep the existing DOM (including typing/scroll) and authored data
+ * intact, then let the user explicitly continue from this position.
+ * Multiple outstanding jobs have independent, idempotent release callbacks.
+ */
+export function suspendPlaybackForExport() {
+  let suspension = activeExportSuspension();
+  if (!suspension) {
+    if (ownsActiveScene() && runAnchor) pause({ preserveTimelineTyping: true });
+    suspension = {
+      owner: state.get('player'),
+      target: currentTarget(),
+      generation: playbackGeneration,
+      releases: 0,
+    };
+    exportSuspension = suspension;
+  }
+  suspension.releases++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    suspension.releases--;
+    if (exportSuspension === suspension && suspension.releases === 0) exportSuspension = null;
+  };
 }
 
 export function clearPlaybackQueue() {
@@ -333,6 +374,7 @@ function rebuildScene(time) {
 
 /** Seek in milliseconds. The scene remains paused after reconstruction. */
 export function seekPlayback(ms) {
+  if (activeExportSuspension()) return false;
   if (!Number.isFinite(Number(ms))) return false;
   if (!ownsActiveScene() || !playbackTimeline || !state.get('player.queue.length')) loadScript();
   if (!canResumeTarget() || !playbackTimeline?.entries.length) return false;
@@ -349,6 +391,7 @@ export function seekPlayback(ms) {
  * to the scene end. The range is intentionally not stored in the project.
  */
 export function playPlaybackRange(startMs, endMs, { loop = false } = {}) {
+  if (activeExportSuspension()) return false;
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0 || startMs >= endMs) return false;
   const timeline = getPlaybackTimeline();
   if (!timeline?.entries.length || endMs > timeline.durationMs) return false;
@@ -420,6 +463,7 @@ function runScene(limit, playing, { loopStart = null, preserveTypingAtEnd = fals
 
 /** Execute one event on the same fixed scene clock. */
 function step() {
+  if (activeExportSuspension()) return false;
   pause();
   const player = state.get('player');
   if (!player.queue.length) loadScript();
@@ -429,6 +473,7 @@ function step() {
 
 /** Start or continue from the exact elapsed playback position. */
 function play() {
+  if (activeExportSuspension()) return false;
   if (running) return true;
   const player = state.get('player');
   if (!player.queue.length) loadScript();

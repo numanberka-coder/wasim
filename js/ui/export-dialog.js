@@ -2,7 +2,12 @@ import { openModal } from './modal.js';
 import { createExportSnapshot } from '../features/export-snapshot.js';
 import { prepareExport } from '../features/export-renderer.js';
 import { createImageZip } from '../features/export-zip.js';
-import { getVideoCapabilities, recordVideoExperiment } from '../features/video-experiment.js';
+import { getVideoCapabilities, getVideoExportPlan, recordSceneVideo, VIDEO_QUALITIES } from '../features/video-experiment.js';
+import { createSceneTimeline } from '../features/timeline.js';
+import { suspendPlaybackForExport } from '../features/player.js';
+
+const trNumber = (value, maximumFractionDigits = 3) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits }).format(value);
+const seconds = ms => trNumber(ms / 1000);
 
 function el(tag, attrs = {}, children = []) {
   const node = document.createElement(tag);
@@ -53,27 +58,55 @@ let currentDialog = null;
 
 /** Non-mutating image export sheet. Only the visible preview page's PNG is
  * retained; additional pages are rendered on demand or serially into a ZIP. */
-export function openImageExport({ onSuccess, onUsage } = {}) {
+export function openImageExport({ onSuccess, onUsage, videoRange = null, onCleanRecord } = {}) {
   if (currentDialog) return currentDialog;
   const snapshot = createExportSnapshot();
   const count = snapshot.messageCount;
+  // Keep the scene that belongs to this sheet; the phone preview is never
+  // advanced or rebuilt to generate any frame of the video.
+  const videoTimeline = createSceneTimeline();
   const videoCapabilities = getVideoCapabilities();
   const imageMode = button('exportModeImage', 'Görsel');
-  const videoMode = button('exportModeVideo', 'Video deneyi · 15 sn');
-  imageMode.setAttribute('aria-pressed', 'true');
-  videoMode.setAttribute('aria-pressed', 'false');
+  const videoMode = button('exportModeVideo', 'Video');
   const modeRow = el('div', { class: 'export-mode', role: 'group', 'aria-label': 'Çıktı türü' }, [imageMode, videoMode]);
+  const videoScope = select('videoScope', [['full', 'Tam sahne'], ['range', 'Zaman aralığı']]);
+  videoScope.value = videoRange ? 'range' : 'full';
+  const videoInput = (id, value) => el('input', {
+    id, type: 'number', min: 0, max: videoTimeline.durationMs / 1000, step: '0.001', value, inputmode: 'decimal',
+    'aria-describedby': 'videoEstimate',
+  });
+  const videoStart = videoInput('videoRangeStart', (videoRange?.startMs ?? 0) / 1000);
+  const videoEnd = videoInput('videoRangeEnd', (videoRange?.endMs ?? videoTimeline.durationMs) / 1000);
+  const videoRangeFields = el('div', { class: 'export-range' }, [
+    field('videoRangeStart', 'Başlangıç (sn)', videoStart),
+    field('videoRangeEnd', 'Bitiş (sn)', videoEnd),
+  ]);
+  const videoQuality = select('videoQuality', VIDEO_QUALITIES.map(item => [item.id, `${item.width} × ${item.height} px`]));
   const videoFormat = select('videoFormat', videoCapabilities.formats.map(item => [item.mimeType, item.label]));
-  const videoGenerate = button('videoGenerate', '15 saniyelik videoyu oluştur', false);
+  const videoEstimate = el('p', { id: 'videoEstimate', class: 'export-hint', role: 'status', 'aria-live': 'polite' });
+  const videoGenerate = button('videoGenerate', 'Videoyu oluştur', false);
   videoGenerate.type = 'submit';
   const videoCancel = button('videoCancel', 'İptal et');
   videoCancel.hidden = true;
-  const videoForm = el('form', { class: 'export-options', 'aria-label': 'Video deneyi seçenekleri' }, [
-    el('p', { class: 'export-hint', text: 'Senaryonun ilk 15 saniyesi, 9:16 oranında ve sessiz olarak kaydedilir. Kısa senaryolarda son görünüm süreyi tamamlar.' }),
-    field('videoFormat', 'Video biçimi', videoFormat),
+  const videoFallbackPng = button('videoFallbackPng', 'Seri PNG');
+  const videoFallbackRecord = button('videoFallbackRecord', 'Temiz kayıt');
+  videoFallbackRecord.hidden = typeof onCleanRecord !== 'function';
+  const videoFallback = el('div', { id: 'videoFallback', class: 'export-video-fallback', 'aria-label': 'Alternatif çıktı seçenekleri' }, [
+    el('p', { class: 'export-hint', text: 'Alternatif çıktı' }),
+    el('div', { class: 'export-action-row' }, [videoFallbackPng, videoFallbackRecord]),
+  ]);
+  videoFallback.hidden = true;
+  const videoForm = el('form', { class: 'export-options', novalidate: '', 'aria-label': 'Video seçenekleri' }, [
+    field('videoScope', 'Kapsam', videoScope),
+    videoRangeFields,
+    el('div', { class: 'export-video-fields' }, [
+      field('videoQuality', 'Çözünürlük', videoQuality),
+      field('videoFormat', 'Video biçimi', videoFormat),
+    ]),
+    videoEstimate,
     el('p', { id: 'videoSupport', class: videoCapabilities.supported ? 'export-hint' : 'export-warning', role: 'status',
       text: videoCapabilities.supported
-        ? 'Deneysel özellik · Bu cihazın tarayıcısı tarafından desteklenen biçimler listelenir. Kayıt tamamlanana kadar sekmeyi açık tutun.'
+        ? '9:16 · Sessiz. Kayıt gerçek zamanlıdır; sekmeyi açık tutun. Oynatma varsa duraklatılır; konum korunur.'
         : videoCapabilities.reason || 'Bu tarayıcı video kaydını desteklemiyor. Görsel çıktı alabilirsiniz.' }),
     el('div', { class: 'export-action-row' }, [videoGenerate, videoCancel]),
   ]);
@@ -134,9 +167,10 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     preview, pageNav, el('div', { class: 'export-action-row export-downloads' }, [download, downloadAll, copy, share]),
   ]);
   output.hidden = true;
-  const body = el('div', { class: 'image-export-body' }, [modeRow, form, videoForm, progressBar, status, error, warning, output, videoOutput]);
+  const body = el('div', { class: 'image-export-body' }, [modeRow, form, videoForm, progressBar, status, error, videoFallback, warning, output, videoOutput]);
   let session = null, active = null, page = 0, previewBlob = null, previewUrl = null, timestamp = '';
-  let closed = false, mode = 'image', videoResult = null, videoUrl = null;
+  let closed = false, mode = videoRange ? 'video' : 'image', videoResult = null, videoUrl = null;
+  let plannedVideo = null, plannedVideoKey = null, videoPlanError = '';
   // While an aborted recording releases tracks and canvases, do not let the
   // same sheet start a second export; late results are ignored.
   let pendingVideo = null;
@@ -197,6 +231,39 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
       : count ? `Aralığı 1–${count} arasında seçin.` : 'Çıktı alınabilecek mesaj yok.';
     else countLabel.textContent = count ? `${count} mesaj` : snapshot.rows.length ? 'Yalnızca sistem olayları.' : 'Çıktı alınabilecek mesaj yok.';
   }
+  function refreshVideoPlan() {
+    if (!videoCapabilities.supported) {
+      videoEstimate.textContent = '';
+      return null;
+    }
+    const ranged = videoScope.value === 'range';
+    const startMs = ranged ? Math.round(videoStart.valueAsNumber * 1000) : 0;
+    const endMs = ranged ? Math.round(videoEnd.valueAsNumber * 1000) : videoTimeline.durationMs;
+    const quality = videoQuality.value;
+    videoStart.setAttribute('aria-invalid', String(ranged && (!Number.isSafeInteger(startMs) || startMs < 0 || startMs > videoTimeline.durationMs || startMs > endMs)));
+    videoEnd.setAttribute('aria-invalid', String(ranged && (!Number.isSafeInteger(endMs) || endMs > videoTimeline.durationMs || endMs < startMs || (endMs === startMs && videoTimeline.durationMs > 0))));
+    const key = `${startMs}:${endMs}:${quality}`;
+    if (key !== plannedVideoKey) {
+      plannedVideoKey = key;
+      plannedVideo = null;
+      videoPlanError = '';
+      try {
+        plannedVideo = getVideoExportPlan(videoTimeline, { startMs, endMs, quality });
+      } catch (err) {
+        videoPlanError = err?.message || 'Video aralığı oluşturulamadı.';
+      }
+    }
+    videoEstimate.className = plannedVideo ? 'export-video-estimate' : 'export-warning';
+    if (plannedVideo) {
+      const { width, height, fps, durationMs, sceneDurationMs } = plannedVideo;
+      const hold = durationMs - sceneDurationMs;
+      videoEstimate.textContent = `${width} × ${height} px · ${fps} FPS hedef · Yaklaşık ${seconds(durationMs)} sn` +
+        (hold > 0 ? ` (son kare +${seconds(hold)} sn)` : '');
+    } else {
+      videoEstimate.textContent = `Sahne: ${seconds(videoTimeline.durationMs)} sn. ${videoPlanError}`;
+    }
+    return plannedVideo;
+  }
   function refreshButtons() {
     const busy = !!active || !!pendingVideo;
     imageMode.disabled = videoMode.disabled = busy;
@@ -204,10 +271,20 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
     videoMode.setAttribute('aria-pressed', String(mode === 'video'));
     form.hidden = mode !== 'image';
     videoForm.hidden = mode !== 'video';
+    const plan = mode === 'video' ? refreshVideoPlan() : null;
+    const ranged = videoScope.value === 'range';
+    videoRangeFields.hidden = !ranged;
+    videoScope.disabled = videoQuality.disabled = busy || !videoCapabilities.supported;
+    videoStart.disabled = videoEnd.disabled = videoScope.disabled || !ranged;
     videoFormat.disabled = busy || !videoCapabilities.supported || !videoFormat.options.length;
-    videoGenerate.disabled = videoFormat.disabled;
+    videoGenerate.disabled = videoFormat.disabled || !plan;
+    videoGenerate.textContent = videoResult ? 'Yeniden oluştur' : !error.hidden && mode === 'video' ? 'Yeniden dene' : 'Videoyu oluştur';
     videoCancel.hidden = !active || mode !== 'video';
+    videoFallback.hidden = busy || mode !== 'video' || (videoCapabilities.supported && !!plan && error.hidden);
+    videoFallbackPng.disabled = busy;
+    videoFallbackRecord.disabled = busy;
     videoDownload.disabled = busy || !videoResult;
+    videoForm.setAttribute('aria-busy', String(busy));
     videoOutput.setAttribute('aria-busy', String(busy));
     scope.disabled = scale.disabled = busy;
     generate.disabled = busy || (scope.value === 'range' && count === 0) || (scope.value === 'all' && !snapshot.rows.length);
@@ -392,20 +469,27 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
   async function generateVideo(event) {
     event.preventDefault();
     if (closed || active || pendingVideo || mode !== 'video' || !videoCapabilities.supported || !videoFormat.value) return;
+    const plan = refreshVideoPlan();
+    if (!plan) return;
     disposeOutputs();
     const job = begin('Video hazırlanıyor…');
     if (!job) return;
     pendingVideo = job;
     refreshButtons();
+    let restorePlayback = () => {};
     try {
-      const result = await recordVideoExperiment({
+      restorePlayback = suspendPlaybackForExport();
+      const result = await recordSceneVideo({
+        timeline: videoTimeline, startMs: plan.startMs, endMs: plan.endMs, quality: videoQuality.value,
         mimeType: videoFormat.value, signal: job.signal,
         onProgress(info) {
           if (!isActive(job)) return;
           const { phase, current, total, elapsedMs, durationMs } = info;
           if (phase === 'recording') {
-            const elapsed = Number.isFinite(elapsedMs) ? Math.min(elapsedMs, durationMs || 15000) : null;
-            showProgress(elapsed === null ? 'Video kaydediliyor…' : `Video kaydı · ${(elapsed / 1000).toFixed(1).replace('.', ',')} / 15 sn`, current, total);
+            const targetMs = durationMs || plan.durationMs;
+            const elapsed = Number.isFinite(elapsedMs) ? Math.min(elapsedMs, targetMs) : null;
+            const elapsedLabel = elapsed === null ? '' : ' · ' + (elapsed / 1000).toFixed(1).replace('.', ',') + ' / ' + seconds(targetMs) + ' sn';
+            showProgress('Video kaydı' + elapsedLabel, current, total);
           } else {
             showProgress(total > 0 ? `Kareler hazırlanıyor · ${current} / ${total}` : 'Kareler hazırlanıyor…', current, total);
           }
@@ -420,17 +504,17 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
       previewVideo.src = videoUrl;
       videoOutput.hidden = false;
       const extension = mimeType.toLowerCase().startsWith('video/mp4') ? 'MP4' : 'WebM';
-      const size = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(result.blob.size / 1048576);
+      const size = trNumber(result.blob.size / 1048576, 2);
       const dimensions = result.width && result.height ? `${result.width} × ${result.height} px · ` : '';
-      const recordingTime = Number.isFinite(result.elapsedMs)
-        ? ' · Kayıt işlemi ' + new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 }).format(result.elapsedMs / 1000) + ' sn'
-        : '';
-      videoDetails.textContent = `${dimensions}${extension} · ${size} MB${recordingTime}`;
+      const duration = Number.isFinite(result.durationMs) ? ' · Hedef ' + seconds(result.durationMs) + ' sn' : '';
+      videoDetails.textContent = `${dimensions}${extension} · ${size} MB${duration}`;
       const warnings = Array.from(new Set(result.warnings || []));
       warning.replaceChildren(...warnings.map(text => el('p', { text })));
       warning.hidden = !warnings.length;
+      onUsage?.('video-ready', { scope: videoScope.value, format: extension.toLowerCase(), durationMs: result.durationMs });
       pendingVideo = null;
       finish(job, 'Video hazır.');
+      videoOutput.scrollIntoView?.({ block: 'nearest' });
     } catch (err) {
       if (!isActive(job)) return;
       disposeVideo();
@@ -438,6 +522,9 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
       pendingVideo = null;
       finish(job);
     } finally {
+      // The engine's promise settles only after recorder/renderer cleanup.
+      // Restore only the suspension this job owns, even on close or abort.
+      restorePlayback();
       if (pendingVideo === job) {
         pendingVideo = null;
         if (!closed) {
@@ -452,18 +539,35 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
   imageMode.addEventListener('click', () => switchMode('image'));
   videoMode.addEventListener('click', () => switchMode('video'));
   videoForm.addEventListener('submit', generateVideo);
-  videoFormat.addEventListener('change', updateOptions);
+  for (const control of [videoScope, videoQuality, videoFormat, videoStart, videoEnd]) control.addEventListener('change', updateOptions);
+  videoStart.addEventListener('input', updateOptions);
+  videoEnd.addEventListener('input', updateOptions);
+  videoFallbackPng.addEventListener('click', () => {
+    if (closed || active || pendingVideo) return;
+    scope.value = 'all';
+    format.value = '9:16';
+    scale.value = '1';
+    switchMode('image');
+    generate.focus({ preventScroll: true });
+  });
+  videoFallbackRecord.addEventListener('click', () => {
+    if (closed || active || pendingVideo || typeof onCleanRecord !== 'function') return;
+    modal.close('record');
+    onCleanRecord();
+  });
   videoCancel.addEventListener('click', () => stop());
   previewVideo.addEventListener('error', () => {
     if (!closed && videoUrl && videoResult && mode === 'video') {
       showError(new Error('Tarayıcı bu videoyu önizleyemiyor. Dosyayı yine de indirebilirsiniz.'));
+      refreshButtons();
     }
   });
   videoDownload.addEventListener('click', () => {
     if (!videoResult || active || pendingVideo) return;
     try {
       const ext = videoResult.mimeType.toLowerCase().startsWith('video/mp4') ? 'mp4' : 'webm';
-      downloadBlob(videoResult.blob, `sohbet-deney-${Date.now()}.${ext}`);
+      downloadBlob(videoResult.blob, `sohbet-${Date.now()}.${ext}`);
+      onUsage?.('download-video', { format: ext });
       idleProgress('Video indirilmeye hazır.');
     } catch (err) { showError(err); }
   });
@@ -511,6 +615,6 @@ export function openImageExport({ onSuccess, onUsage } = {}) {
   modal.overlay.classList.add('image-export-overlay');
   currentDialog = modal;
   refreshButtons();
-  scope.focus({ preventScroll: true });
+  (mode === 'video' ? (videoScope.disabled ? videoMode : videoScope) : scope).focus({ preventScroll: true });
   return modal;
 }

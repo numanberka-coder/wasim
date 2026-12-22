@@ -52,7 +52,7 @@ const EDGE = 20, TICK_ROW = 36, LANE = 54, MIN_EVENT_WIDTH = 108;
  * Open the original visual timeline editor. Preview actions close the modal
  * before returning to the phone; editing and scrubbing remain in the modal.
  */
-export function openTimelineEditor({ onPreview = () => {} } = {}) {
+export function openTimelineEditor({ onPreview = () => {}, onExportRange = null } = {}) {
   if (active) return active;
   const target = state.get('conversations.activeId');
   let timeline = getPlaybackTimeline(), selectedId = timeline.entries[0]?.event.scriptLineId || '';
@@ -109,11 +109,13 @@ export function openTimelineEditor({ onPreview = () => {} } = {}) {
   rangeStart.value = '0'; rangeEnd.value = sec(timeline.durationMs);
   const useSelection = btn('timelineUseSelectionBtn', 'Seçili olayı kullan');
   const loop = btn('timelineLoopBtn', 'Seçimi döngüye al', false);
+  const exportRange = btn('timelineExportRangeBtn', 'Aralığı video olarak çıkar');
+  exportRange.hidden = typeof onExportRange !== 'function';
   const rangeInfo = el('p', { className: 'timeline-metadata', id: 'timelineRangeInfo' });
   const rangePanel = el('section', { className: 'timeline-panel timeline-range-panel', 'aria-labelledby': 'timelineRangeTitle' }, [
     el('h4', { id: 'timelineRangeTitle' }, ['Oynatma aralığı']),
     el('div', { className: 'timeline-values' }, [field('Başlangıç (sn)', rangeStart), field('Bitiş (sn)', rangeEnd)]),
-    rangeInfo, useSelection, loop,
+    rangeInfo, useSelection, loop, exportRange,
     el('p', { className: 'timeline-metadata' }, ['Döngüyü durdurmak için önizlemede Duraklat’a dokunun.']),
   ]);
   const body = el('div', { className: 'timeline-editor' }, [
@@ -142,7 +144,7 @@ export function openTimelineEditor({ onPreview = () => {} } = {}) {
   }
   function refreshRange() {
     const valid = validRange();
-    loop.disabled = !valid;
+    loop.disabled = exportRange.disabled = !valid;
     rangeShade.hidden = !valid;
     rangeInfo.textContent = valid ? 'Aralık: ' + timeLabel(readMs(rangeEnd) - readMs(rangeStart))
       : 'Başlangıç, bitişten önce ve ikisi de sahne içinde olmalıdır.';
@@ -437,6 +439,12 @@ export function openTimelineEditor({ onPreview = () => {} } = {}) {
   });
   loop.addEventListener('click', () => {
     if (validRange()) openPreview(readMs(rangeStart), readMs(rangeEnd), true);
+  });
+  exportRange.addEventListener('click', () => {
+    if (!validRange() || typeof onExportRange !== 'function') return;
+    const range = { startMs: readMs(rangeStart), endMs: readMs(rangeEnd) };
+    modal.close('export');
+    onExportRange(range);
   });
   zoom.addEventListener('change', () => {
     const oldTime = Math.max(0, (scroll.scrollLeft - EDGE) / scale);

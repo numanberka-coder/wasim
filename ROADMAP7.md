@@ -90,9 +90,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 68 ve 70, ayrıca 69’daki cihaz sonuçları. **Efor** — Büyük, tarayıcı desteğine bağlı.
 
-- [ ] Tam sahneyi veya seçili zaman aralığını dikey video olarak üret. İlk sürümü sessiz video ile sınırla. Çıkış boyutunu ve tahmini süreyi göster.
-- [ ] Desteklenen ortamlarda MP4 sun. Diğerlerinde mevcut biçimi açıkça belirt. Video üretilemeyen cihazda seri PNG veya temiz kayıt görünümüne yönlendir.
-- [ ] İlerleme, iptal ve tekrar deneme ekle. İşlem bitince oynatma konumunu geri yükle.
+- [x] Tam sahneyi veya seçili zaman aralığını dikey video olarak üret. İlk sürümü sessiz video ile sınırla. Çıkış boyutunu ve tahmini süreyi göster.
+- [x] Desteklenen ortamlarda MP4 sun. Diğerlerinde mevcut biçimi açıkça belirt. Video üretilemeyen cihazda seri PNG veya temiz kayıt görünümüne yönlendir.
+- [x] İlerleme, iptal ve tekrar deneme ekle. İşlem bitince oynatma konumunu geri yükle.
 
 **Kabul** — 15 ve 60 saniyelik sahnelerde indirilen dosya cihazda açılır. İlk ve son mesaj görünür, süre sapması en fazla 0,5 saniyedir. İptal sonrasında proje yeniden oynatılabilir.
 

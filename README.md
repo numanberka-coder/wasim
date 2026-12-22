@@ -3,7 +3,7 @@
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
 Son güncelleme: 2026-12-22
-Güncel çalışma: Faz 70 görsel zaman çizelgesi. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Güncel çalışma: Faz 71 tam sahne ve aralık video çıktısı. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -30,13 +30,15 @@ Telefonun mesaj alanının üzerindeki **Yazma modu → Senaryoya ekle** (mobild
 - Mesaj balonları ve tepkileri bölünmez. Balon sabit orana sığmıyorsa uzun PNG önerilir. Uzun PNG, güvenli tuval boyutu aşılırsa kendiliğinden numaralı seriye ayrılır.
 - Senaryo modunda tüm yazılı senaryo (oynatılmamış mesajlar dâhil), canlı denemede canlı geçmiş kullanılır. Yüklenmeyen görseller yer tutucu olarak gösterilir; düzenleme araçları çıktıya eklenmez. İptal etmek veya çıktı almak sohbeti, kaydırma konumunu ya da proje dosyasını değiştirmez.
 
-## Tekrarlanabilir oynatma ve video deneyi
+## Tekrarlanabilir oynatma ve video çıktısı
 
 Aynı senaryo, konuşmacı ve hız ayarları aynı olay zamanlarını üretir. Otomatik yazıyor süresi ve gecikme değişimi sahneye göre sabittir; balonlardaki saat, oynatma süresinden bağımsızdır. `@wait 1000` veya **Bekleme** olayı normal otomatik aralara ek olarak tam 1 saniye sessiz bekleme ekler. Zamana gitme, tamamlanmış olayları yeniden kurar ve duraklatır.
 
 **Zaman Çizelgesi** cetvelinde olayları seçin, yakınlaştırın ve oynatma imlecini istediğiniz saniyeye taşıyın. Olayın başlangıcını/süresini sürükleyerek veya saniye alanlarına değer girip uygulayarak düzenleyin. Olay sırası korunur; sonraki olaylar aynı miktarda kayar. Elle belirlenen süre ve önceki olaydan sonraki boşluk otomatik hız değişiminden etkilenmez; daha önceki otomatik süreler mutlak başlangıcı kaydırabilir. Her düzenleme tek adımda geri alınabilir. Belirli bir başlangıçtan oynatabilir veya seçtiğiniz başlangıç–bitiş aralığını döngüye alabilirsiniz. Duraklatmak döngüyü durdurur; normal devam sahnenin sonuna kadar oynatır.
 
-**Çıktı Al → Video deneyi · 15 sn** senaryonun ilk 15 saniyesini 360 × 640 (9:16), sessiz ve hedef 24 kare/sn olarak kaydeder. Kısa senaryoda son görünüm tutulur. MP4 ve WebM seçenekleri tarayıcının kendi desteğine göre listelenir; kodlayıcı sonradan hata verebilir. Kayıt sırasında sekme açık kalmalı. Video deneyi mevcut sohbeti ve projeyi değiştirmez; tam sahne video çıktısı sonraki fazdadır.
+**Çıktı Al → Video** bölümünde tam sahneyi veya saniye cinsinden başlangıç ve bitiş aralığını seçin. Zaman çizelgesindeki **Aralığı video olarak çıkar** düğmesi seçili zaman aralığını doğrudan video seçeneklerine taşır. Sessiz 9:16 video, 360 × 640 veya 540 × 960, hedef 24 kare/sn; son anın da görünmesi için 0,25 sn son kare tutulur. Tahmini süre ve çözünürlük üretimden önce gösterilir.
+
+MP4 ve WebM seçenekleri tarayıcının bildirdiği desteğe göre listelenir; kodlayıcının gerçekten çalışacağı garanti edilmez. Kayıt gerçek zamanlıdır ve hazırlık süresi de gerektirir. Sekmeyi açık tutun; iptal ve yeniden deneme desteklenir. Oynatma sürüyorsa duraklar ve konum korunur. Proje ve canlı sohbet değiştirilmez. Tek kayıtta kaynak aralığı en fazla 180 sn, tahmini ham kare bütçesi 96 MiB (standart 107, yüksek 46 farklı görüntü durumu) ve kodlanmış dosya sınırı 64 MiB. Bunlar toplam cihaz RAM ölçümü değildir. Sınır aşılırsa daha kısa aralık, daha düşük çözünürlük veya seri PNG; desteklenmeyen cihazlarda ayrıca temiz ekran kaydı görünümü kullanılabilir.
 
 Üst çubuktaki kayıt durumu (mobilde ✓) gerçek cihaz depolama sonucunu gösterir. Kaydetme hatası olduğunda açıklama görünür kalır. “Bu cihazda kaydedildi” bulut yedeği değildir; önemli çalışmalarınızın proje dosyasını indirin. Genel Basit/Pro ayrımı kaldırılmıştır; bütün özellikler ilgili bölümde erişilebilir.
 

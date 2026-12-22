@@ -976,9 +976,15 @@ function syncScaleButtons(scale) {
 // === SCREENSHOT ===
 
 /** Output is prepared from a read-only snapshot; the live phone is untouched. */
-function takeScreenshot() {
+function takeScreenshot({ videoRange = null } = {}) {
   const source = isRecordingViewActive() ? 'phone_only' : 'action_bar';
   return openImageExport({
+    videoRange,
+    onCleanRecord: () => {
+      returnToPreview();
+      showPhoneChatDetail();
+      if (!isRecordingViewActive()) togglePhoneOnlyMode();
+    },
     onSuccess: ({ scope, format, pages } = {}) => {
       markOnboardingGoal('firstScreenshot');
       trackUsage('screenshot', { source, scope, format, pages });
@@ -1270,10 +1276,17 @@ function initTimeSeek() {
   if (!body) return;
   const timelineButton = createElement('button', {
     id: 'timelineEditorBtn', type: 'button', className: 'secondary timeline-editor-launch', onClick: () => {
-      openTimelineEditor({ onPreview: () => {
-        returnToPreview();
-        showPhoneChatDetail();
-      } });
+      openTimelineEditor({
+        onPreview: () => {
+          returnToPreview();
+          showPhoneChatDetail();
+        },
+        onExportRange: videoRange => {
+          returnToPreview();
+          showPhoneChatDetail();
+          takeScreenshot({ videoRange });
+        },
+      });
     },
   }, ['Zaman Çizelgesi']);
   body.prepend(timelineButton);
