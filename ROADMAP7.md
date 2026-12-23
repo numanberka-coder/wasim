@@ -102,9 +102,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 67. **Efor** — Orta.
 
-- [ ] Mevcut Android ve iOS tarzı profilleri genişlet. İlk örnekleri HyperOS ve iOS ile hazırla. Ardından One UI ve Pixel ekle. WhatsApp Web için masaüstü yerleşimini ayrı ele al.
-- [ ] Durum çubuğu, simgeler, yazı, balonlar ve ekran oranını profil içinde grupla. Uygulamadan önce mevcut görünümle karşılaştırma ve geri alma sun.
-- [ ] Cihaz stili ile açık/koyu temayı ayrı seçilebilir tut. Özel renkler korunacaksa bunu önizlemede göster.
+- [x] Mevcut Android ve iOS tarzı profilleri genişlet. İlk örnekleri HyperOS ve iOS ile hazırla. Ardından One UI ve Pixel ekle. WhatsApp Web için masaüstü yerleşimini ayrı ele al.
+- [x] Durum çubuğu, simgeler, yazı, balonlar ve ekran oranını profil içinde grupla. Uygulamadan önce mevcut görünümle karşılaştırma ve geri alma sun.
+- [x] Cihaz stili ile açık/koyu temayı ayrı seçilebilir tut. Özel renkler korunacaksa bunu önizlemede göster.
 
 **Kabul** — Aynı konuşmada profil değiştirildiğinde kişiler, operatör, pil yüzdesi, saat ve zamanlama korunur. Önizleme ve indirilen PNG’de profil tutarlıdır.
 

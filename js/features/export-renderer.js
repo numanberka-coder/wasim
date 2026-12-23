@@ -1,6 +1,7 @@
 // Render in an inaccessible copy; never rearrange the real chat DOM/state.
 import html2canvas from 'html2canvas';
 import { buildMessageRow } from '../phone/messages.js';
+import { cloneDeviceRail } from '../phone/device-layout.js';
 import { state } from '../state.js';
 import { referenceId } from './script-identity.js';
 import { createExportSnapshot, selectExportRows } from './export-snapshot.js';
@@ -69,6 +70,10 @@ function cloneScreen(source) {
   }
   removeUi(copy);
   copy.classList.add('exporting', 'export-screen');
+  // Outer profile geometry may be scoped to the live stage/editor viewport.
+  // Freeze its resolved corner radius before moving into the detached stage.
+  const radius = getComputedStyle(source).borderRadius;
+  if (radius) copy.style.setProperty('border-radius', radius, 'important');
   return {
     phone: copy,
     restoreScroll: () => { for (const [node, top, left] of pairs) if (node.isConnected) { node.scrollTop = top; node.scrollLeft = left; } },
@@ -101,6 +106,11 @@ function buildConversation(source, options) {
   if (divider) chat.append(divider);
   if (header) detail.append(header);
   detail.append(chat); phone.append(detail);
+  if (options.format === '9:16' || options.format === '4:5') {
+    phone.classList.add('export-portrait');
+  } else {
+    cloneDeviceRail(source, phone);
+  }
   const elements = rows.map((row, index) => {
     if (row.kind === 'system') return systemRow(row.text);
     const message = row.message;
@@ -286,7 +296,12 @@ export async function prepareExport(options, { signal } = {}) {
   checkAbort(signal);
   const source = document.querySelector('.app-container .phone') || document.querySelector('.phone:not(.exporting)');
   if (!source) throw new Error('Telefon görünümü bulunamadı.');
-  const width = Math.round(source.offsetWidth || source.getBoundingClientRect().width);
+  const sourceWidth = Math.round(source.offsetWidth || source.getBoundingClientRect().width);
+  const portraitWeb = source.dataset.deviceProfile === 'web' && options.scope !== 'screen' &&
+    (options.format === '9:16' || options.format === '4:5');
+  // An explicitly portrait output focuses on the chat rather than padding a
+  // landscape canvas. Its font, status bar, bubble style and custom colors stay.
+  const width = portraitWeb ? Math.min(sourceWidth, 400) : sourceWidth;
   const height = Math.round(source.offsetHeight || source.getBoundingClientRect().height);
   if (!width || !height) throw new Error('Telefon görünümü henüz hazır değil.');
   const host = createStage(), local = new AbortController();
@@ -301,6 +316,7 @@ export async function prepareExport(options, { signal } = {}) {
   }
   try {
     model = screen ? cloneScreen(source) : buildConversation(source, options);
+    if (portraitWeb) warnings.push('Dikey masaüstü çıktısında sohbet odaklanır; yan liste yer almaz.');
     if (model.snapshot?.omitted) warnings.push(model.snapshot.omitted + ' mesaj senaryo kuralları nedeniyle gösterilmedi.');
     if (model.snapshot?.parserIssueCount) warnings.push('Senaryoda ' + model.snapshot.parserIssueCount + ' doğrulama bildirimi var.');
     const phone = model.phone;
@@ -399,6 +415,7 @@ export async function createVideoFrameRenderer({ width, height, signal } = {}) {
   const people = state.get('people') || {};
   const avatars = new Map(Object.entries(people).map(([name, person]) => [name, String(person?.avatar || '').trim()]));
   const host = createStage(), warnings = [];
+  if (template.dataset.deviceProfile === 'web') warnings.push('9:16 videoda masaüstü sohbet görünümü yan liste olmadan kaydedilir.');
   const local = new AbortController(), onAbort = () => local.abort();
   signal?.addEventListener('abort', onAbort, { once: true });
   // Bound accepted remote/data media as well as the caller's raw frames.
@@ -453,7 +470,7 @@ export async function createVideoFrameRenderer({ width, height, signal } = {}) {
         let canvas;
         try {
           const model = buildConversation(template, { scope: 'all', snapshot });
-          model.phone.classList.add('export-video');
+          model.phone.classList.add('export-video', 'export-portrait');
           const status = model.header?.querySelector('.header-status');
           if (status) {
             status.classList.toggle('is-typing', !!typing);

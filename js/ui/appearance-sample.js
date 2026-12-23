@@ -3,6 +3,7 @@ import { state } from '../state.js';
 import { THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
 import { parseScript } from '../features/script-parser.js';
 import { memberNames } from '../phone/header.js';
+import { normalizeDeviceProfile } from '../phone/device-profiles.js';
 import { nowTime } from '../utils.js';
 import { UI_ICON_SVG as icons } from './ui-icons.js';
 
@@ -85,6 +86,7 @@ export function updateSampleText(sample) {
 export function refreshSample(settings = state.get('settings')) {
   const sample = document.getElementById('taskAppearanceSample');
   if (!sample) return;
+  sample.querySelector('.task-sample-phone').dataset.deviceProfile = normalizeDeviceProfile(settings.deviceProfile);
   const defaults = THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark;
   const style = sample.style;
   const preset = settings.wallpaperPreset;

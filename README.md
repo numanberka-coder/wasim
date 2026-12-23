@@ -2,13 +2,14 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-12-22
-Güncel çalışma: Faz 71 tam sahne ve aralık video çıktısı. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Son güncelleme: 2026-12-23
+Güncel çalışma: Faz 72 cihaz ve masaüstü görünüm profilleri. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
 - **Görünüm** bölümünde örneğin üst çubuğuna, başlığına, balonuna veya arka planına dokunarak ilgili ayarları açın. Alt düğmelerle de aynı bölümlere ulaşabilirsiniz. **Öncesi** düğmesini basılı tutarak değişiklikleri bu oturumun başındaki görünümle karşılaştırabilirsiniz.
-- **Tema** altında sohbet ve düzenleyici için ayrı temalar seçebilirsiniz. Görünüm profilleri bu tarayıcıda tutulur. iOS tarzı renkleri ve ölçüleri değiştirir. **Balonlar** altında örnekte kullanılacak mesajı seçebilirsiniz.
+- **Tema** altında sohbet ve düzenleyici için ayrı temalar seçebilirsiniz. **Görünüm profilleri** altında klasik, HyperOS, iOS, One UI ve Pixel esintili cihaz stillerini ve masaüstü yerleşimini seçebilirsiniz. Hazır profiller telefonun yazı, balon, çubuk ve ekran biçimini değiştirir; mevcut sohbet temasını, özel renkleri, saati, operatörü ve pil değerini korur. Seçilen profili uygulamadan önce mevcut görünümle karşılaştırın; **Geri al** ile bir adımda dönün. Kendi görünümünüzü bu tarayıcıda kaydedebilirsiniz. **Balonlar** altında örnekte kullanılacak mesajı seçebilirsiniz.
+- Masaüstü profili geniş ekranda sohbet listesini ve konuşmayı yan yana gösterir. Dar ekranda yalnız sohbet alanı kullanılır; mevcut ekran PNG’si bu düzeni korur. 9:16/4:5 PNG ve 9:16 video çıktısında masaüstü stili korunur, yan liste gösterilmez.
 - **Tam önizleme** mesajları oynatmadan gösterir. **Düzenle** ile bir öğeye dokununca ilgili ayar açılır. Normal önizleme ve kayıt ekranında tek dokunuşla stil değişmez.
 - Her sohbet kendi normal ve interaktif senaryosunu tutar. Eski projelerin ortak senaryosu son seçili sohbetle açılır. Sohbet değişince geri alma geçmişi temizlenir. Kaydedilmemiş mesaj formları oturum boyunca kendi sohbetlerinde saklanır.
 

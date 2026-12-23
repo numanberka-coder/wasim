@@ -268,6 +268,7 @@ export const DEFAULT_STATE = {
   groupAvatarDataUrl: null,
 
   // Settings
+  deviceProfile: 'classic',
   statusTimeOverride: '',
   wallpaperPreset: 'default',
   wallpaperColor: THEME_DEFAULTS.dark.wallpaperColor,

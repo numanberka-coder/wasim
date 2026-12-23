@@ -2,6 +2,7 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import html2canvas from 'html2canvas';
 import { state } from '../js/state.js';
+import { syncDeviceLayout, cloneDeviceRail } from '../js/phone/device-layout.js';
 import { prepareExport, createVideoFrameRenderer } from '../js/features/export-renderer.js';
 
 vi.mock('html2canvas', () => ({ default: vi.fn() }));
@@ -144,6 +145,78 @@ describe('detached image renderer', () => {
     await expect(prepareExport({ scope: 'range', start: 3, end: 1, format: 'long', snapshot: snapshot(3) })).rejects.toThrow();
     expect(document.querySelector('.export-stage')).toBeNull();
   });
+  it.each(['hyperos','ios','one-ui','pixel'])('keeps %s style and user colors in screen and conversation PNGs', async profile => {
+    source.dataset.deviceProfile = profile;
+    source.style.setProperty('--wa-status-bar-color', '#123456');
+    source.style.setProperty('border-radius', '19px');
+    source.style.setProperty('--status-ink', '#fedcba');
+    source.style.setProperty('--chat-font-size', '16px');
+    const before = source.outerHTML;
+    html2canvas.mockImplementation(async phone => {
+      expect(phone.dataset.deviceProfile).toBe(profile);
+      if (phone.classList.contains('export-screen')) expect(phone.style.borderRadius).toBe('19px');
+      expect(phone.style.getPropertyValue('--wa-status-bar-color')).toBe('#123456');
+      expect(phone.style.getPropertyValue('--status-ink')).toBe('#fedcba');
+      expect(phone.style.getPropertyValue('--chat-font-size')).toBe('16px');
+      expect(phone.querySelector('.status-bar').textContent).toBe('12:34');
+      return fakeCanvas();
+    });
+    for (const options of [{scope:'screen'}, {scope:'all', format:'long', snapshot:snapshot(2)}]) {
+      const session = await begin(options);
+      await session.renderPage(0);
+      session.dispose();
+    }
+    expect(source.outerHTML).toBe(before);
+  });
+
+  it('keeps the wide web rail in current and long images but focuses portrait formats', async () => {
+    source.dataset.deviceProfile = 'web';
+    state.set('group.title', 'Grup <A>');
+    syncDeviceLayout(source);
+    const rail = source.querySelector('.device-web-rail');
+    expect(rail.textContent).toContain('Grup <A>');
+    expect(rail.querySelector('[aria-current="true"]')).not.toBeNull();
+    const detached = source.cloneNode(false);
+    cloneDeviceRail(source, detached);
+    expect(detached.querySelector('.device-web-rail').textContent).toBe(rail.textContent);
+    syncDeviceLayout(source);
+    expect(source.querySelector('.device-web-rail')).toBe(rail);
+    const before = source.outerHTML;
+    for (const [scope, format, wide] of [['screen', undefined, true], ['all', 'long', true], ['all', '9:16', false], ['all', '4:5', false]]) {
+      const session = await begin({scope, format, snapshot:snapshot(2)});
+      html2canvas.mockImplementation(async phone => {
+        expect(phone.dataset.deviceProfile).toBe('web');
+        expect(Boolean(phone.querySelector('.device-web-rail'))).toBe(wide);
+        expect(phone.classList.contains('export-portrait')).toBe(!wide);
+        return fakeCanvas();
+      });
+      if (!wide) expect(session.warnings.some(warning => warning.includes('yan liste'))).toBe(true);
+      await session.renderPage(0);
+      session.dispose();
+    }
+    expect(source.outerHTML).toBe(before);
+    source.dataset.deviceProfile = 'pixel';
+    syncDeviceLayout(source);
+    expect(source.querySelector('.device-web-rail')).toBeNull();
+  });
+
+  it('maintains the selected web profile in fixed portrait video without the rail', async () => {
+    source.dataset.deviceProfile = 'web';
+    syncDeviceLayout(source);
+    const before = source.outerHTML;
+    const session = await createVideoFrameRenderer({width:360,height:640});
+    sessions.push(session);
+    html2canvas.mockImplementation(async phone => {
+      expect(phone.dataset.deviceProfile).toBe('web');
+      expect(phone.classList.contains('export-portrait')).toBe(true);
+      expect(phone.querySelector('.device-web-rail')).toBeNull();
+      return {width:360,height:640};
+    });
+    await session.renderFrame(snapshot(2));
+    expect(session.warnings.some(warning => warning.includes('yan liste'))).toBe(true);
+    expect(source.outerHTML).toBe(before);
+  });
+
   it('renders higher video resolution at the same logical 360 × 640 viewport', async () => {
     const session = await createVideoFrameRenderer({ width: 540, height: 960 });
     sessions.push(session);
