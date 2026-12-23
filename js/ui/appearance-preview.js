@@ -4,6 +4,7 @@ import { referenceId } from '../features/script-identity.js';
 import { buildMessageRow } from '../phone/messages.js';
 import { nowTime, minutesToTime, timeToMinutes } from '../utils.js';
 import { openModal } from './modal.js';
+import { cloneDeviceRail } from '../phone/device-layout.js';
 
 // Telefonun kendisini, mesaj geçmişini ve oynatma sırasını değiştirmeyen bir görünüm.
 export function previewAppearance() {
@@ -18,6 +19,7 @@ export function previewAppearance() {
   const chat = source.querySelector('.chat-body').cloneNode(false);
   chat.append(source.querySelector('.day-divider').cloneNode(true));
   preview.append(status, header, chat);
+  cloneDeviceRail(source, preview);
   preview.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
   const scenario = state.getScenario();
   const events = parseScriptDetailed(scenario.text, scenario.ids, scenario.times).events;

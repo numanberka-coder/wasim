@@ -1,19 +1,22 @@
 import { DEFAULT_STATE, THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
+import { statusBackground, statusInk } from '../contrast.js';
+import { DEVICE_PROFILES, getDeviceProfile, normalizeDeviceProfile } from '../phone/device-profiles.js';
+import { nowTime } from '../utils.js';
 
 const KEY = 'wa_sim_appearance_profiles_v1';
 const PERSONAL = 'Kendi telefonum';
 const nameKey = name => name.trim().normalize('NFC').toLocaleLowerCase('tr-TR');
 
-// Profil yalnızca görünümü taşır. Konuşma, zaman çizelgesi ve tik durumu projede kalır.
+// Saklanan kişisel profiller tema, renk ve ölçüleri taşır. Operatör, tarih,
+// pil değerleri, katılımcılar ve diğer sahne bilgileri görünümden bağımsızdır.
 const limits = {
   chatFontSize: [12, 18], chatLineHeight: [1.2, 1.6], bubbleSize: [70, 90], bubblePaddingY: [8, 14],
   statusBarHeight: [24, 48], statusBarFontSize: [10, 16], statusBarIconScale: [0.8, 1.5],
-  batteryPercent: [0, 100], batteryHealth: [0, 100],
 };
 const colors = ['headerColor', 'headerTextColor', 'headerIconColor', 'bubbleInColor', 'bubbleOutColor', 'statusBarColor', 'statusBarTextColor', 'wallpaperColor'];
 
 function snapshot(input) {
-  const result = { statusBarTextColor: null };
+  const result = { deviceProfile: normalizeDeviceProfile(input.deviceProfile), statusBarTextColor: null };
   for (const [key, [min, max]] of Object.entries(limits)) {
     if (Number.isFinite(input[key])) result[key] = Math.max(min, Math.min(max, input[key]));
   }
@@ -21,12 +24,6 @@ function snapshot(input) {
     if (input[key] === null || /^#[a-f0-9]{6}$/i.test(input[key])) result[key] = input[key];
   }
   if (['dark', 'light'].includes(input.theme)) result.theme = input.theme;
-  if (typeof input.showMembers === 'boolean') result.showMembers = input.showMembers;
-  if (typeof input.batteryVisible === 'boolean') result.batteryVisible = input.batteryVisible;
-  result.operatorName = typeof input.operatorName === 'string' ? input.operatorName : 'Turkcell';
-  if (input.statusTimeOverride === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(input.statusTimeOverride)) {
-    result.statusTimeOverride = input.statusTimeOverride;
-  }
   const preset = input.wallpaperPreset;
   if (Object.hasOwn(WALLPAPER_PRESETS, preset) || preset === 'custom-color' || preset === 'custom-image') {
     result.wallpaperPreset = preset;
@@ -37,45 +34,111 @@ function snapshot(input) {
   return result;
 }
 
-function android(theme) {
-  const { headerColor, wallpaperColor, wallpaperPreset } = THEME_DEFAULTS[theme];
-  // Hazır stiller sahne için belirlenen saat, operatör ve pil düzeyini korur.
-  const { chatFontSize, chatLineHeight, bubbleSize, bubblePaddingY, statusBarHeight,
-    statusBarFontSize, statusBarIconScale } = DEFAULT_STATE;
-  return { theme, headerColor, wallpaperColor, wallpaperPreset, wallpaperImageDataUrl: null,
-    chatFontSize, chatLineHeight, bubbleSize, bubblePaddingY, statusBarHeight, statusBarFontSize,
-    statusBarIconScale, headerTextColor: null, headerIconColor: null, statusBarColor: null, statusBarTextColor: null,
-    bubbleInColor: null, bubbleOutColor: null };
+const presets = DEVICE_PROFILES;
+
+// Küçük karşılaştırma kartları gerçek sahneye hiç dokunmaz. Aynı örnek metin,
+// sahne bilgileri ve renklerle sadece aday ölçüleri/biçimini gösterir.
+function miniature(card, settings, clock) {
+  const profile = getDeviceProfile(settings.deviceProfile);
+  const s = { ...DEFAULT_STATE, ...settings };
+  const defaults = THEME_DEFAULTS[s.theme] || THEME_DEFAULTS.dark;
+  const color = s.theme === 'light' ? '#111b21' : '#e9edef';
+  const preset = WALLPAPER_PRESETS[s.wallpaperPreset] || WALLPAPER_PRESETS.default;
+  const screen = card.querySelector('.profile-mini');
+  card.dataset.deviceProfile = profile.id;
+  card.dataset.theme = s.theme;
+  const values = {
+    status: statusBackground(s), ink: statusInk(s),
+    header: s.headerColor || defaults.headerColor,
+    'header-ink': s.headerTextColor || defaults.headerTextColor,
+    in: s.bubbleInColor || defaults.bubbleInColor,
+    out: s.bubbleOutColor || defaults.bubbleOutColor,
+    text: color,
+    wall: s.wallpaperPreset === 'custom-color' ? s.wallpaperColor : preset.background,
+    width: s.bubbleSize + '%',
+    'font': s.chatFontSize * 0.55 + 'px',
+    'line-height': s.chatLineHeight,
+    'padding-y': s.bubblePaddingY * .3 + 'px',
+    'status-h': s.statusBarHeight * .52 + 'px',
+    'status-size': s.statusBarFontSize * .55 + 'px',
+    'icon-scale': s.statusBarIconScale,
+    'aspect': profile.layout.width / profile.layout.height,
+    'radius': profile.layout.bubbleRadius * .55 + 'px',
+  };
+  for (const [key, value] of Object.entries(values)) screen.style.setProperty('--profile-' + key, value);
+  const chat = screen.querySelector('.profile-mini-chat');
+  chat.style.backgroundSize = preset.size || 'auto';
+  chat.style.backgroundBlendMode = preset.blend || 'normal';
+  if (s.wallpaperPreset === 'custom-image' && /^data:image\//i.test(s.wallpaperImageDataUrl)) {
+    chat.style.backgroundImage = `linear-gradient(#07101270,#07101255), url(${JSON.stringify(s.wallpaperImageDataUrl)})`;
+    chat.style.backgroundSize = 'auto, cover';
+    chat.style.backgroundBlendMode = 'normal';
+  } else chat.style.removeProperty('background-image');
+  screen.querySelector('.profile-mini-clock').textContent = clock;
+  screen.querySelector('.profile-mini-operator').textContent = s.operatorName || 'Turkcell';
+  const battery = screen.querySelector('.profile-mini-battery');
+  battery.hidden = !s.batteryVisible;
+  battery.textContent = s.batteryPercent + '%';
+  const amount = Math.max(0, Math.min(100, s.batteryPercent * s.batteryHealth / 100));
+  battery.style.setProperty('--profile-power', amount + '%');
+  card.querySelector('.profile-mini-name').textContent = profile.name;
+  const verticalRatio = (profile.layout.height / profile.layout.width * 9).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+  const format = profile.id === 'web' ? 'Masaüstü 16:10' : `Dikey 9:${verticalRatio}`;
+  card.querySelector('.profile-mini-measures').textContent =
+    `${s.theme === 'light' ? 'Açık' : 'Koyu'} · ${format} · ${s.chatFontSize} px yazı · ${s.statusBarHeight} px üst çubuk · %${s.bubbleSize} balon`;
 }
 
-const presets = [
-  { name: 'Android Koyu', settings: android('dark') },
-  { name: 'Android Açık', settings: android('light') },
-  { name: 'iOS tarzı', settings: {
-    ...android('light'), chatFontSize: 16, bubbleSize: 81, chatLineHeight: 1.3,
-    statusBarHeight: 40, statusBarFontSize: 13, statusBarIconScale: 1.1,
-    headerColor: '#202125', headerIconColor: '#62b0ff', bubbleOutColor: '#d9fdd3', wallpaperPreset: 'light-plain',
-  } },
-];
+function previewCard(type, title) {
+  return `<figure class="profile-card" data-${type}>
+    <figcaption>${title}<strong class="profile-mini-name"></strong></figcaption>
+    <div class="profile-mini-stage" aria-hidden="true">
+      <div class="profile-mini">
+        <div class="profile-mini-status">
+          <span class="profile-mini-clock"></span><span class="profile-mini-operator"></span>
+          <span class="profile-mini-signal"><i></i><i></i><i></i></span>
+          <span class="profile-mini-battery"></span>
+        </div>
+        <div class="profile-mini-main">
+          <div class="profile-mini-side"><i></i><i></i><i></i></div>
+          <div class="profile-mini-conversation">
+            <div class="profile-mini-header"><i></i><b>Sohbet</b></div>
+            <div class="profile-mini-chat"><span>Merhaba!</span><span>Selam!</span></div>
+            <div class="profile-mini-compose"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="profile-mini-measures"></p>
+  </figure>`;
+}
 
 export function initAppearanceProfiles(parent, { read, apply }) {
   const box = document.createElement('details');
   box.className = 'appearance-profiles';
   box.innerHTML = `
-    <summary>Görünüm profilleri</summary>
+    <summary>Görünüm profilleri <span class="profile-current-name"></span></summary>
     <div class="profile-row">
       <select aria-label="Görünüm profili"></select>
-      <button type="button" data-use>Uygula</button>
       <button type="button" class="secondary" data-remove hidden>Sil</button>
     </div>
-    <label>Bu cihazda kaydet
-      <input type="text" maxlength="40" autocomplete="off" aria-label="Profil adı">
-    </label>
-    <button type="button" class="secondary" data-store>Görünümü kaydet</button>
+    <p class="profile-description"></p>
+    <div class="profile-comparison" role="group" aria-label="Renk ve ölçü karşılaştırması">
+      ${previewCard('current', 'Mevcut')}
+      ${previewCard('candidate', 'Seçilen')}
+    </div>
+    <p class="profile-palette-note"></p>
+    <p class="profile-context-note">Operatör, saat, pil ve konuşma aynı kalır.</p>
+    <button type="button" data-use>Profili uygula</button>
     <p role="status"></p>
     <div class="profile-row" hidden>
       <button type="button" data-confirm></button>
       <button type="button" class="secondary" data-cancel>Vazgeç</button>
+    </div>
+    <div class="profile-save">
+      <label>Bu cihazda kaydet
+        <input type="text" maxlength="40" autocomplete="off" aria-label="Profil adı">
+      </label>
+      <button type="button" class="secondary" data-store>Görünümü kaydet</button>
     </div>`;
   parent.append(box);
   const el = selector => box.querySelector(selector);
@@ -89,6 +152,21 @@ export function initAppearanceProfiles(parent, { read, apply }) {
   let saved = [];
   let lastRead;
 
+  function refresh() {
+    const entry = selected();
+    if (!entry) return;
+    const current = read();
+    const clock = current.statusTimeOverride || nowTime();
+    miniature(el('[data-current]'), current, clock);
+    miniature(el('[data-candidate]'), { ...current, ...entry.settings }, clock);
+    el('.profile-current-name').textContent = getDeviceProfile(current.deviceProfile).name;
+    el('.profile-description').textContent = (entry.description || 'Bu tarayıcıda kaydettiğiniz görünüm.') +
+      (entry.settings.deviceProfile === 'web' ? ' Dar ekranda tek sohbet sütunu kullanılır.' : '');
+    el('.profile-palette-note').textContent = presets.includes(entry)
+      ? 'Mevcut tema ve özel renkler korunur.'
+      : 'Kayıtlı tema, renkler ve duvar kâğıdı kullanılır.';
+  }
+
   function message(text = '') {
     status.textContent = text;
     confirm.parentElement.hidden = true;
@@ -97,11 +175,11 @@ export function initAppearanceProfiles(parent, { read, apply }) {
 
   function populate(index = 0) {
     select.replaceChildren();
-    for (const [label, entries] of [['Hazır', presets], ['Bu cihazda', saved]]) {
+    for (const [label, entries] of [['Cihaz stilleri', presets], ['Bu cihazda', saved]]) {
       if (!entries.length) continue;
       const group = document.createElement('optgroup');
       group.label = label;
-      entries.forEach(item => group.append(new Option(item.name)));
+      entries.forEach((item, i) => group.append(new Option(item.name, item.id || 'saved:' + i)));
       select.append(group);
     }
     select.selectedIndex = index;
@@ -111,7 +189,8 @@ export function initAppearanceProfiles(parent, { read, apply }) {
   function syncSelection() {
     message();
     remove.hidden = select.selectedIndex < presets.length;
-    name.value = remove.hidden ? PERSONAL : selected().name;
+    name.value = remove.hidden ? PERSONAL : selected()?.name || PERSONAL;
+    refresh();
   }
 
   function persist(next, index, result) {
@@ -144,13 +223,16 @@ export function initAppearanceProfiles(parent, { read, apply }) {
   }
 
   select.onchange = syncSelection;
+  box.addEventListener('toggle', refresh);
   name.oninput = () => message();
   name.onfocus = () => name.select();
   el('[data-cancel]').onclick = () => { message(); select.focus(); };
   el('[data-use]').onclick = () => {
     const entry = selected();
+    if (!entry) return;
     apply({ ...entry.settings });
-    message(entry.name + ' uygulandı.');
+    refresh();
+    message(entry.name + ' uygulandı. Değişikliği Geri al ile kaldırabilirsiniz.');
   };
   save.onclick = () => {
     const label = name.value.trim();
@@ -185,10 +267,11 @@ export function initAppearanceProfiles(parent, { read, apply }) {
       if (!item.name?.trim() || !item.settings || typeof item.settings !== 'object') throw new Error();
       return { name: item.name, settings: snapshot(item.settings) };
     });
-    populate();
+    populate(presets.findIndex(item => item.id === normalizeDeviceProfile(read().deviceProfile)));
   } catch {
-    populate();
+    populate(presets.findIndex(item => item.id === normalizeDeviceProfile(read().deviceProfile)));
     save.disabled = true;
     message('Kayıtlı profiller okunamadı. Hazır profilleri kullanabilirsiniz.');
   }
+  return { refresh };
 }

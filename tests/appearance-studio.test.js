@@ -135,4 +135,53 @@ describe('Görünüm ve senaryo araçları', () => {
     expect(JSON.stringify(state.export())).toBe(before);
     expect(find('.studio-preview [id]')).toBeNull();
   });
+  it('compares and applies device profiles atomically, retaining custom colors and scene data', () => {
+    vi.advanceTimersByTime(200); // previous preview's closing animation
+    find('[data-part=theme]').click();
+    el('themeLightBtn').click();
+    change('statusBarColorInput', '#123456');
+    change('statusBarTextColorInput', '#abcdef');
+    change('statusTimeInput', '11:52');
+    change('batteryPercentInput', '47');
+    state.set('settings.operatorName', 'Örnek operatör');
+    const original = JSON.parse(JSON.stringify(state.export()));
+    const phone = find('.stage .phone');
+    const select = find('.appearance-profiles select');
+    select.value = 'ios';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(state.export()).toEqual(original);
+    expect(find('.appearance-profiles [data-candidate]')?.dataset.deviceProfile).toBe('ios');
+    find('.appearance-profiles [data-use]').click();
+    expect(phone.dataset.deviceProfile).toBe('ios');
+    expect(find('.task-sample-phone').dataset.deviceProfile).toBe('ios');
+    const current = state.export();
+    for (const key of ['theme', 'statusBarColor', 'statusBarTextColor', 'operatorName',
+      'batteryPercent', 'statusTimeOverride', 'wallpaperPreset', 'tickStatus']) {
+      expect(current.settings[key]).toEqual(original.settings[key]);
+    }
+    for (const key of ['people', 'messages', 'conversations', 'messageTimes', 'player']) {
+      expect(current[key]).toEqual(original[key]);
+    }
+    expect(phone.classList.contains('light')).toBe(true);
+    el('themeDarkBtn').click();
+    expect(phone.dataset.deviceProfile).toBe('ios');
+    el('studioUndo').click();
+    expect(state.get('settings.theme')).toBe('light');
+    el('studioUndo').click();
+    expect(state.get('settings')).toEqual(original.settings);
+    expect(phone.dataset.deviceProfile).toBe(original.settings.deviceProfile);
+    select.value = 'web';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    find('.appearance-profiles [data-use]').click();
+    expect(phone.dataset.deviceProfile).toBe('web');
+    expect(phone.querySelector('.device-web-rail [aria-current=true]').textContent).toContain(state.get('group.title'));
+    el('taskFullPreview').click();
+    expect(find('.studio-preview').dataset.deviceProfile).toBe('web');
+    expect(find('.studio-preview [id]')).toBeNull();
+    expect(find('.studio-preview .device-web-rail [aria-current=true]').textContent).toContain(state.get('group.title'));
+    find('.studio-preview-modal .app-modal-actions button:last-child').click();
+    el('studioUndo').click();
+    expect(phone.querySelector('.device-web-rail')).toBeNull();
+  });
+
 });

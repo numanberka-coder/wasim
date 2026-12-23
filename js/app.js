@@ -31,6 +31,8 @@ import { surfaceManager } from './ui/surface-manager.js';
 import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/history.js';
 
 // Phone Modules
+import { normalizeDeviceProfile } from './phone/device-profiles.js';
+import { syncDeviceLayout } from './phone/device-layout.js';
 import { syncHeader, applyTheme, setTheme, setHeaderColor, setHeaderTextColor, setHeaderIconColor, setBubbleOutColor, setBubbleInColor, resetBubbleColors, setGroupPhotoData, clearGroupPhoto } from './phone/header.js';
 import { updateStatusBar, applyBatterySettings, applyStatusBarLayout, initStatusBar, setStatusTime, setOperatorName, setBatteryPercent, setBatteryHealth, setBatteryVisible, setStatusBarHeight, setStatusBarFontSize, setStatusBarIconScale, setStatusBarColor } from './phone/statusbar.js';
 import { initPhoneShell, showPhoneChatDetail, stopPhoneMotion } from './phone/app-shell.js';
@@ -108,6 +110,11 @@ function init() {
   initInteractive();
 
   // Initialize phone modules
+  syncDeviceProfile();
+  state.subscribe(path => {
+    if (!path || path === 'settings' || path === 'settings.deviceProfile' ||
+      path === 'group' || path.startsWith('group.') || path === 'conversations' || path.startsWith('conversations.')) syncDeviceProfile();
+  });
   try { initStatusBar(); } catch (e) { Logger.error('initStatusBar hatası:', e); }
   try { initPhoneShell(); } catch (e) { Logger.error('initPhoneShell hatası:', e); }
   try { initMessageEditor(); } catch (e) { Logger.error('initMessageEditor hatası:', e); }
@@ -364,8 +371,17 @@ function populateAppearance(settings) {
 
 }
 
+function syncDeviceProfile() {
+  const phone = document.querySelector('.stage .phone');
+  if (phone) {
+    phone.dataset.deviceProfile = normalizeDeviceProfile(state.get('settings.deviceProfile'));
+    syncDeviceLayout(phone);
+  }
+}
+
 // Profil ve geri alma işlemleri konuşma taslaklarını veya oynatmayı etkilemez.
 function renderAppearance() {
+  syncDeviceProfile();
   const settings = state.get('settings');
   applyTheme(settings.theme);
   populateAppearance(settings);

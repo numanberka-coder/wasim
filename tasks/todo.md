@@ -1,3 +1,21 @@
+## Faz 72 — Telefon ve web profilleri
+
+- [x] Kalıcı cihaz görünümü (klasik, HyperOS/iOS/One UI/Pixel esintili, masaüstü), eski projelerle uyum.
+- [x] Profil karşılaştırması, tek adımda uygulama ve geri alma; açık/koyu tema, özel renkler, operatör, pil, saat ve konuşma bağımsız.
+- [x] Profilin durum çubuğu, tipografi, balon ve ekran geometrisini canlı sahne ve PNG çıktısında paylaş; geniş masaüstü yerleşimi, dikey çıktı sınırlarını belirt.
+- [x] Profil değiştirme, kayıt/yükleme, geçmiş, tema, PNG ve mobil/masaüstü regresyon testleri.
+- [x] Tam test, PWA/portable derleme.
+- [ ] GitHub Pages yayını ve canlı doğrulama.
+
+Tasarım: özgün cihaz esintileri, mevcut klasik görünüm varsayılan. Hazır cihaz profilleri yalnız görünüm ölçülerini değiştirir; tema ve kullanıcı renkleri korunur. Masaüstü kendine ait geniş sahne yerleşimi; mevcut dikey video sözleşmesi korunur.
+
+### Faz 72 doğrulama — 23 Aralık 2026
+
+- 45 test dosyası, 638/638 başarılı; %85,51 satır kapsamı. Son ayrıntı düzenlemeleri sonrası 49/49 hedefli test başarılı; PWA ve portable derleme geçti.
+- Chromium 143: 320×640, 390×844, 844×390 ve 1280×900. Altı cihaz stilinin seçilmesi, değişiklik öncesi salt okunur karşılaştırma, özel saat (11:52), operatör, pil (%47), metin/zemin rengi, kişiler, mesajlar, senaryo ve zamanlamanın korunması, tema değiştirme, geri alma ve yeniden yükleme başarılı. Kendi profilini kaydetme/eski profil yükleme, güvenli varsayılan ve JSON dönüşü otomatik testlerle doğrulandı.
+- Gerçek PNG: mobil iOS ve masaüstü stili 390×750 (dar ekran tek sütun); 1280×900 önizlemede iOS 398×850, masaüstü 810×506, uzun 810×969, dikey odaklı 400×712. PNG gölge çizimindeki dikdörtgen artefaktlar ayrık çıktı sahnesinde dekoratif gölgelerin kaldırılmasıyla giderildi; ekran çıktısı köşe geometrisini koruyor.
+- Masaüstünde yan liste gerçek proje sohbetlerini gösteren salt okunur sahne parçasıdır. Dar ekrana uyarlanır; dikey 9:16/4:5 görseller ve mevcut 9:16 video sohbet odaklıdır. Karşılaştırma kartları şematik, tam önizleme gerçek mesajları kullanır. Fiziksel Android/iOS ve Safari/Firefox testi ayrıca gerekir.
+
 ## Faz 71 — Video çıktısı
 
 - [x] Tam senaryo veya seçili milisaniye aralığı; görsel sınırlar, son durumun görünmesi, gerçek süre, boyut ve güvenli bellek sınırları.
@@ -6,7 +24,7 @@
 - [x] Oynatma konumunu koruma; kayıt ve iptal sırasında canlı sohbeti veya proje verisini değiştirmeme.
 - [x] 15 ve 60 sn gerçek Chromium video dosyası (ilk/son mesaj, süre ≤0,5 sn sapma, sessiz, indirme/oynatma), seçili aralık, iptal/yine oynatma ve cihaz sınırlarının kontrolü.
 - [x] Tam test, PWA/portable, mobil/yatay/masaüstü açık/koyu tema.
-- [ ] GitHub Pages yayını ve canlı doğrulama.
+- [x] GitHub Pages yayını ve canlı doğrulama (PR #85, 155dcee; canlı MP4 2,260 sn).
 
 Tasarım: kayıt gerçek zamanda; senaryo aralığı dahil son kareyi göstermek için kısa (250 ms) son tutma eklenir. Üretim, canlı DOM'dan ayrı sahne çıktısı kullanır; kaynak ve süre sınırları aşılırsa sessizce kesmez, kullanıcıya daha küçük aralık/çözünürlük veya görsel çıktı önerir. Fiziksel Android/iOS doğrulaması ayrı kabul.
 

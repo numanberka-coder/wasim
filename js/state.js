@@ -4,6 +4,7 @@
 
 import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS } from './config.js';
 import { deepClone, nowTime } from './utils.js';
+import { normalizeDeviceProfile } from './phone/device-profiles.js';
 import { normalizeLineIds, reconcileLineIds, normalizeLineTimes, normalizeLineTimings } from './features/script-identity.js';
 
 const DEFAULT_CONVERSATION_ID = 'default';
@@ -278,6 +279,7 @@ export class StateManager {
         showMembers: false,
         operatorName: 'Turkcell',
         theme: DEFAULT_STATE.theme,
+        deviceProfile: DEFAULT_STATE.deviceProfile,
         statusTimeOverride: DEFAULT_STATE.statusTimeOverride,
         wallpaperPreset: DEFAULT_STATE.wallpaperPreset,
         wallpaperColor: DEFAULT_STATE.wallpaperColor,
@@ -392,6 +394,11 @@ export class StateManager {
     if (path === 'player.script') {
       this.setScenario(value, null, silent);
       return;
+    }
+    if (path === 'settings.deviceProfile') {
+      value = normalizeDeviceProfile(value);
+    } else if (path === 'settings' && value && typeof value === 'object') {
+      value = { ...value, deviceProfile: normalizeDeviceProfile(value.deviceProfile) };
     }
     target[last] = value;
     if (path === 'player.interactiveScript') {
@@ -725,6 +732,8 @@ export class StateManager {
       Object.assign(this.data.settings, { statusBarTextColor: null, showMembers: false, operatorName: 'Turkcell' }, data.settings);
     }
 
+    this.data.settings.deviceProfile = normalizeDeviceProfile(data.settings?.deviceProfile);
+
     if (data.messageTimes) {
       Object.assign(this.data.messageTimes, data.messageTimes);
     }
@@ -786,6 +795,7 @@ export class StateManager {
       showMembers: false,
       operatorName: 'Turkcell',
       theme: 'dark',
+      deviceProfile: DEFAULT_STATE.deviceProfile,
       statusTimeOverride: '',
       wallpaperPreset: 'default',
       wallpaperColor: THEME_DEFAULTS.dark.wallpaperColor,

@@ -1,0 +1,201 @@
+/* Original device-inspired forms. The profile changes geometry, never palette;
+   current appearance variables continue to drive colors and live measurements. */
+:is(.phone, .task-sample-phone)[data-device-profile="hyperos"] {
+  --device-bubble-radius: 12px;
+  --device-font: Roboto, system-ui, sans-serif;
+}
+:is(.phone, .task-sample-phone)[data-device-profile="ios"] {
+  --device-bubble-radius: 17px;
+  --device-font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+:is(.phone, .task-sample-phone)[data-device-profile="one-ui"] {
+  --device-bubble-radius: 15px;
+  --device-font: system-ui, Roboto, sans-serif;
+}
+:is(.phone, .task-sample-phone)[data-device-profile="pixel"] {
+  --device-bubble-radius: 10px;
+  --device-font: Roboto, sans-serif;
+}
+:is(.phone, .task-sample-phone)[data-device-profile="web"] {
+  --device-bubble-radius: 9px;
+  --device-font: system-ui, sans-serif;
+}
+
+.phone[data-device-profile]:not([data-device-profile="classic"]) {
+  font-family: var(--device-font, Roboto, sans-serif);
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .status-bar {
+  flex-shrink: 0;
+  font-family: inherit;
+  padding-inline: 14px;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .status-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-left: 0;
+  white-space: nowrap;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .status-operator {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .status-right {
+  padding-right: 0;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble:is(.in,.out):not(.sticker-bubble) {
+  border-radius: var(--device-bubble-radius, 7.5px) !important;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble:is(.in,.out)::before {
+  display: none;
+}
+/* Keep sender groups legible with a shared connecting corner. */
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble.in:is(.group-top,.group-mid):not(.sticker-bubble) {
+  border-bottom-left-radius: 5px !important;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble.in:is(.group-mid,.group-bottom):not(.sticker-bubble) {
+  border-top-left-radius: 5px !important;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble.out:is(.group-top,.group-mid):not(.sticker-bubble) {
+  border-bottom-right-radius: 5px !important;
+}
+.phone[data-device-profile]:not([data-device-profile="classic"]) .msg-bubble.out:is(.group-mid,.group-bottom):not(.sticker-bubble) {
+  border-top-right-radius: 5px !important;
+}
+
+.task-sample-phone[data-device-profile]:not([data-device-profile="classic"]) {
+  font-family: var(--device-font, Roboto, sans-serif);
+}
+#settings.studio .task-sample-phone[data-device-profile]:not([data-device-profile="classic"]) .task-sample-chat :is(.task-sample-in,.task-sample-out):not(.studio-wall) {
+  border-radius: var(--device-bubble-radius, 7.5px);
+  font-family: var(--device-font, Roboto, sans-serif);
+}
+#settings.studio .task-sample-phone[data-device-profile]:not([data-device-profile="classic"]) .studio-status {
+  font-family: var(--device-font, Roboto, sans-serif);
+}
+
+/* Distinct status silhouettes, preserving text, scaling and battery levels.
+   Shared selectors make the small sample and real phone agree. */
+:is(.phone,.task-sample-phone)[data-device-profile="hyperos"] .signal-icon span {
+  width: calc(2.9 * var(--icon-unit));
+  border-radius: calc(.55 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="hyperos"] .battery-frame {
+  border-radius: calc(1.4 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="ios"] .signal-icon span {
+  width: calc(3 * var(--icon-unit));
+  border-radius: calc(1.5 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="ios"] .battery {
+  flex-direction: row-reverse;
+  gap: calc(6 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="ios"] .battery-frame {
+  border-radius: calc(4 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="one-ui"] .status-right {
+  gap: calc(6 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="one-ui"] .signal-icon span {
+  width: calc(2.4 * var(--icon-unit));
+  border-radius: calc(1.15 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="one-ui"] .battery-icon {
+  width: calc(16 * var(--icon-unit));
+  height: calc(11 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="pixel"] .signal-icon {
+  gap: calc(.8 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="pixel"] .signal-icon span {
+  border-radius: 0;
+}
+:is(.phone,.task-sample-phone)[data-device-profile="pixel"] .battery-frame {
+  border-radius: calc(3 * var(--icon-unit));
+}
+:is(.phone,.task-sample-phone)[data-device-profile="web"] .battery-frame {
+  border-radius: calc(3 * var(--icon-unit));
+}
+
+.phone[data-device-profile="hyperos"] .chat-header { gap: 9px; }
+.phone[data-device-profile="ios"] .chat-header { min-height: 64px; }
+.phone[data-device-profile="one-ui"] .chat-header { min-height: 66px; }
+.phone[data-device-profile="one-ui"] .header-avatar { width: 43px; height: 43px; }
+.phone[data-device-profile="pixel"] .chat-header { min-height: 56px; gap: 10px; }
+.phone[data-device-profile="pixel"] .header-avatar { width: 36px; height: 36px; }
+.phone[data-device-profile="web"] .chat-header { min-height: 60px; }
+
+@media (min-width: 981px) {
+  .stage:has(> .phone[data-device-profile="web"]) { min-width: 0; }
+  .stage > .phone[data-device-profile="hyperos"] { width: 400px; height: 860px; border-radius: 38px; }
+  .stage > .phone[data-device-profile="ios"] { width: 398px; height: 850px; border-radius: 42px; }
+  .stage > .phone[data-device-profile="one-ui"] { width: 410px; height: 840px; border-radius: 32px; }
+  .stage > .phone[data-device-profile="pixel"] { width: 390px; height: 820px; border-radius: 30px; }
+  .stage > .phone[data-device-profile="web"] {
+    width: min(100%, 880px);
+    height: auto;
+    min-height: 420px;
+    aspect-ratio: 16 / 10;
+    border-radius: 14px;
+    box-shadow: 0 18px 60px rgba(0,0,0,.45), 0 0 0 1px rgba(135,155,170,.22);
+  }
+}
+@media (min-width: 981px) and (max-width: 1200px) {
+  .stage > .phone[data-device-profile="hyperos"] { width: 376px; height: 808px; }
+  .stage > .phone[data-device-profile="ios"] { width: 374px; height: 799px; }
+  .stage > .phone[data-device-profile="one-ui"] { width: 386px; height: 791px; }
+  .stage > .phone[data-device-profile="pixel"] { width: 366px; height: 770px; }
+}
+.phone[data-device-profile="web"] :is(.phone-screen-glare,.phone-btn-power,.phone-btn-vol-up,.phone-btn-vol-down) {
+  display: none !important;
+}
+.device-web-rail { display: none; }
+.phone[data-device-profile="web"] {
+  --device-rail-width: clamp(128px, 30%, 232px);
+}
+/* Narrow screens and explicit portrait outputs use the same web chrome in a
+   focused chat view. Wide layouts add a read-only list of real project chats. */
+@media (min-width: 700px) {
+  .phone[data-device-profile="web"][data-phone-view="chat"]:not(.export-portrait) > .device-web-rail {
+    position: absolute;
+    inset: var(--phone-status-bar-total, 28px) auto 0 0;
+    width: var(--device-rail-width);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+    padding: 14px 9px;
+    color: var(--wa-text);
+    background: var(--wa-panel, #1f2c33);
+    border-inline-end: 1px solid var(--wa-divider);
+  }
+  .phone[data-device-profile="web"][data-phone-view="chat"]:not(.export-portrait) > .phone-chat-detail,
+  .phone[data-device-profile="web"].studio-preview:not(.export-portrait) > :is(.chat-header,.chat-body) {
+    margin-inline-start: var(--device-rail-width);
+    min-width: 0;
+  }
+  .device-web-heading { padding: 4px 6px; font-size: 15px; letter-spacing: .15px; }
+  .device-web-list { margin: 0; padding: 0; overflow: auto; list-style: none; }
+  .device-web-list li { display: flex; gap: 8px; min-width: 0; align-items: center; padding: 9px 7px; border: 1px solid transparent; margin-bottom: 4px; border-radius: 8px; font-size: 12px; }
+  .device-web-list li[aria-current="true"] { border-color: var(--wa-divider); background: var(--wa-input-bg); font-weight: 600; }
+  .device-web-initial { display: grid; place-items: center; flex: 0 0 27px; height: 27px; background: var(--wa-bubble-out-solid); color: var(--wa-text); border-radius: 8px; font-weight: 600; }
+  .device-web-label { min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+  .app-modal.studio-preview-modal:has(.phone[data-device-profile="web"]) {
+    max-width: min(940px, 96vw);
+    width: min(880px, 96vw);
+    height: min(660px, 94dvh);
+  }
+  body.recording-view .app-container.phone-only-mode .phone[data-device-profile="web"] {
+    width: min(880px, 100%) !important;
+    height: min(550px, 100%) !important;
+  }
+}
+
+/* html2canvas can paint hard rectangular bands through rounded, light
+   surfaces when drawing shadows at native resolution. Suppress these tiny
+   decorative shadows only in the detached capture, retaining actual borders,
+   backgrounds and corner radii. The live scene remains unchanged. */
+.export-stage .phone[data-device-profile] :is(.msg-bubble,.system-msg span,.day-divider span,.msg-avatar,.header-avatar,.msg-reaction,.composer-pill,.main-action-btn) {
+  box-shadow: none !important;
+}

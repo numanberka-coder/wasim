@@ -196,7 +196,7 @@ export function initStudio(render) {
   if (!panel || panel.classList.contains('studio')) return;
   const { theme, sample, tiles } = buildPages();
   const history = installHistory(panel, render);
-  initAppearanceProfiles(theme, history);
+  const profiles = initAppearanceProfiles(theme, history);
   // Profillere uzun bir menünün sonuna kaydırmadan ulaşılabilsin.
   el('settingsThemeAccordion').after(theme.querySelector('.appearance-profiles'));
   initColorTools();
@@ -216,6 +216,7 @@ export function initStudio(render) {
   });
   function sync() {
     const s = state.get('settings');
+    profiles.refresh();
     tiles.querySelectorAll('button').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.wallpaper === s.wallpaperPreset));
     });
