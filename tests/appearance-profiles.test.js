@@ -127,6 +127,124 @@ describe('cihaza özel görünüm profilleri', () => {
     });
   });
 
+  it('referanstan yalnız onaylanmış kısmi ayarları saklar ve karşılaştırmaya seçer', () => {
+    const context = {
+      ...DEFAULT_STATE, deviceProfile: 'pixel', theme: 'dark', headerColor: '#123456',
+      bubbleOutColor: '#456789', chatFontSize: 18, wallpaperPreset: 'custom-image',
+      wallpaperImageDataUrl: 'data:image/png;base64,original',
+      operatorName: 'Özel GSM', statusTimeOverride: '13:21', batteryPercent: 53,
+    };
+    const { saveReference } = mount(context);
+    expect(get('[data-reference]').getAttribute('aria-haspopup')).toBe('dialog');
+    const before = structuredClone(context);
+    const patch = {
+      headerColor: '#EEDDCC', wallpaperColor: '#112233', statusBarHeight: 30,
+      sourceImage: 'data:image/png;base64,reference', wallpaperImageDataUrl: 'data:image/png;base64,reference',
+      statusTimeOverride: '07:11', people: ['A'], messages: ['İçerik'], coords: { x: 10, y: 20 },
+      sourceName: 'reference.png', deviceProfile: 'web', operatorName: 'Test',
+    };
+    expect(saveReference('  Sahne renkleri  ', patch)).toBe(true);
+    const record = {
+      name: 'Sahne renkleri', kind: 'reference', settings: {
+        headerColor: '#eeddcc', wallpaperColor: '#112233', wallpaperPreset: 'custom-color', statusBarHeight: 30,
+      },
+    };
+    expect(JSON.parse(localStorage.getItem(KEY))).toEqual([record]);
+    expect(context).toEqual(before);
+    expect(apply).not.toHaveBeenCalled();
+    expect(get('select').selectedOptions[0].textContent).toBe(record.name);
+    expect(get('.profile-palette-note').textContent).toContain('Diğer ayarlar korunur');
+    expect(get('[data-candidate] .profile-mini-name').textContent).toBe(record.name);
+    expect(get('[data-candidate]').dataset.deviceProfile).toBe('pixel');
+    expect(get('[data-candidate]').dataset.theme).toBe('dark');
+    const candidate = get('[data-candidate] .profile-mini');
+    expect(candidate.style.getPropertyValue('--profile-header')).toBe('#eeddcc');
+    expect(candidate.style.getPropertyValue('--profile-out')).toBe('#456789');
+    expect(candidate.querySelector('.profile-mini-clock').textContent).toBe('13:21');
+    expect(candidate.querySelector('.profile-mini-battery').textContent).toBe('53%');
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual(record.settings);
+    mount({ ...context, deviceProfile: 'ios', theme: 'light', bubbleOutColor: '#ddeeff', wallpaperImageDataUrl: null });
+    choose(record.name);
+    expect(get('[data-candidate]').dataset.deviceProfile).toBe('ios');
+    expect(get('[data-candidate]').dataset.theme).toBe('light');
+    expect(get('[data-candidate] .profile-mini').style.getPropertyValue('--profile-out')).toBe('#ddeeff');
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual(record.settings);
+  });
+
+  it('açık ve koyu referansları ayrı adlarla kaydeder; kaynağı olmadan yükler ve siler', () => {
+    const { saveReference } = mount();
+    const light = { theme: 'light', bubbleInColor: '#ffffff', statusBarColor: '#ffeeee' };
+    const dark = { theme: 'dark', statusBarColor: '#111111', statusBarTextColor: '#eeeeee', chatFontSize: 16 };
+    expect(saveReference('Açık referans', light)).toBe(true);
+    expect(saveReference('Koyu referans', dark)).toBe(true);
+    mount();
+    choose('Açık referans');
+    expect(get('[data-candidate]').dataset.theme).toBe('light');
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual(light);
+    choose('Koyu referans');
+    expect(get('[data-candidate]').dataset.theme).toBe('dark');
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual(dark);
+    click('remove');
+    click('confirm');
+    expect(JSON.parse(localStorage.getItem(KEY))).toEqual([
+      { name: 'Açık referans', kind: 'reference', settings: light },
+    ]);
+  });
+
+  it('eski kayıtlı referansın tanınmayan alanlarını filtreler, onaysız varsayılan eklemez', () => {
+    localStorage.setItem(KEY, JSON.stringify([{ name: 'Yama', kind: 'reference', settings: {
+      statusBarColor: '#aabbcc', wallpaperPreset: 'custom-image', wallpaperImageDataUrl: 'data:image/png;base64,private',
+      headerColor: 'red', statusBarFontSize: 17, chatFontSize: 999, theme: null,
+      deviceProfile: 'classic', batteryPercent: 4, script: '<iframe>',
+    } }]));
+    mount({ ...DEFAULT_STATE, deviceProfile: 'hyperos' });
+    choose('Yama');
+    expect(get('[data-candidate]').dataset.deviceProfile).toBe('hyperos');
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual({ statusBarColor: '#aabbcc' });
+  });
+
+  it('referans adlarını, boş yamayı ve referansın normal profille ezilmesini reddeder', () => {
+    const { saveReference } = mount();
+    const patch = { headerColor: '#112233' };
+    for (const label of ['  ', 'Klasik', 'a'.repeat(41)]) {
+      expect(typeof saveReference(label, patch)).toBe('string');
+      expect(localStorage.getItem(KEY)).toBeNull();
+    }
+    expect(saveReference('Boş yama', { batteryPercent: 25 })).toContain('onaylayın');
+    click('store');
+    expect(saveReference('Kendi telefonum', patch)).toContain('kullanılıyor');
+    expect(saveReference('Yama', patch)).toBe(true);
+    const before = localStorage.getItem(KEY);
+    expect(saveReference(' yama ', { headerColor: '#eeeeee' })).toContain('kullanılıyor');
+    click('store');
+    expect(status()).toContain('ekran görüntüsünden');
+    expect(localStorage.getItem(KEY)).toBe(before);
+    click('use');
+    expect(apply.mock.lastCall[0]).toEqual(patch);
+  });
+
+  it('referans kaydetme hatasında eski seçimi ve başka sekmenin verisini korur', () => {
+    const { saveReference } = mount();
+    expect(saveReference('İlk yama', { bubbleInColor: '#112233' })).toBe(true);
+    const before = localStorage.getItem(KEY);
+    const mock = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Quota'); });
+    expect(saveReference('İkinci yama', { bubbleOutColor: '#123456' })).toContain('kaydedilemedi');
+    expect(localStorage.getItem(KEY)).toBe(before);
+    expect(get('select').selectedOptions[0].textContent).toBe('İlk yama');
+    mock.mockRestore();
+    const other = JSON.stringify([{ name: 'Başka sekme', settings: { theme: 'light' } }]);
+    localStorage.setItem(KEY, other);
+    expect(saveReference('Üçüncü yama', { theme: 'dark' })).toContain('başka bir sekmede');
+    expect(localStorage.getItem(KEY)).toBe(other);
+    expect(get('select').selectedOptions[0].textContent).toBe('İlk yama');
+    expect(apply).not.toHaveBeenCalled();
+  });
+
   it('isimleri metin olarak gösterir, üzerine yazma ve silme için onay ister', () => {
     const settings = { ...DEFAULT_STATE };
     mount(settings);
@@ -187,6 +305,7 @@ describe('cihaza özel görünüm profilleri', () => {
     localStorage.setItem(KEY, '{');
     mount();
     expect(get('[data-store]').disabled).toBe(true);
+    expect(get('[data-reference]').disabled).toBe(true);
     expect(status()).toContain('okunamadı');
     click('use');
     expect(apply).toHaveBeenCalledOnce();

@@ -2,9 +2,12 @@ import { DEFAULT_STATE, THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
 import { statusBackground, statusInk } from '../contrast.js';
 import { DEVICE_PROFILES, getDeviceProfile, normalizeDeviceProfile } from '../phone/device-profiles.js';
 import { nowTime } from '../utils.js';
+import { sanitizeReferencePatch } from '../features/reference-profile.js';
+import { openReferenceProfileWizard } from './reference-profile-wizard.js';
 
 const KEY = 'wa_sim_appearance_profiles_v1';
 const PERSONAL = 'Kendi telefonum';
+const REFERENCE = 'reference';
 const nameKey = name => name.trim().normalize('NFC').toLocaleLowerCase('tr-TR');
 
 // Saklanan kişisel profiller tema, renk ve ölçüleri taşır. Operatör, tarih,
@@ -121,6 +124,7 @@ export function initAppearanceProfiles(parent, { read, apply }) {
       <select aria-label="Görünüm profili"></select>
       <button type="button" class="secondary" data-remove hidden>Sil</button>
     </div>
+    <button type="button" class="secondary" data-reference aria-haspopup="dialog">Ekran görüntüsünden oluştur</button>
     <p class="profile-description"></p>
     <div class="profile-comparison" role="group" aria-label="Renk ve ölçü karşılaştırması">
       ${previewCard('current', 'Mevcut')}
@@ -148,6 +152,7 @@ export function initAppearanceProfiles(parent, { read, apply }) {
   const confirm = el('[data-confirm]');
   const remove = el('[data-remove]');
   const save = el('[data-store]');
+  const reference = el('[data-reference]');
   const selected = () => [...presets, ...saved][select.selectedIndex];
   let saved = [];
   let lastRead;
@@ -160,11 +165,17 @@ export function initAppearanceProfiles(parent, { read, apply }) {
     miniature(el('[data-current]'), current, clock);
     miniature(el('[data-candidate]'), { ...current, ...entry.settings }, clock);
     el('.profile-current-name').textContent = getDeviceProfile(current.deviceProfile).name;
-    el('.profile-description').textContent = (entry.description || 'Bu tarayıcıda kaydettiğiniz görünüm.') +
-      (entry.settings.deviceProfile === 'web' ? ' Dar ekranda tek sohbet sütunu kullanılır.' : '');
-    el('.profile-palette-note').textContent = presets.includes(entry)
-      ? 'Mevcut tema ve özel renkler korunur.'
-      : 'Kayıtlı tema, renkler ve duvar kâğıdı kullanılır.';
+    if (entry.kind === REFERENCE) {
+      el('[data-candidate] .profile-mini-name').textContent = entry.name;
+      el('.profile-description').textContent = 'Ekran görüntüsünden kaydettiğiniz kişisel profil.';
+      el('.profile-palette-note').textContent = 'Yalnızca onayladığınız ayarlar uygulanır. Diğer ayarlar korunur.';
+    } else {
+      el('.profile-description').textContent = (entry.description || 'Bu tarayıcıda kaydettiğiniz görünüm.') +
+        (entry.settings.deviceProfile === 'web' ? ' Dar ekranda tek sohbet sütunu kullanılır.' : '');
+      el('.profile-palette-note').textContent = presets.includes(entry)
+        ? 'Mevcut tema ve özel renkler korunur.'
+        : 'Kayıtlı tema, renkler ve duvar kâğıdı kullanılır.';
+    }
   }
 
   function message(text = '') {
@@ -193,24 +204,44 @@ export function initAppearanceProfiles(parent, { read, apply }) {
     refresh();
   }
 
-  function persist(next, index, result) {
+  function fail(reason) {
+    message(reason);
+    return reason;
+  }
+
+  function persist(next, index, result, { focus = true } = {}) {
     try {
       // Başka bir sekmenin son kaydını eski listeyle ezme.
       if (localStorage.getItem(KEY) !== lastRead) {
-        message('Profiller başka bir sekmede değişti. Kaydetmeden önce sayfayı yenileyin.');
-        return;
+        return fail('Profiller başka bir sekmede değişti. Kaydetmeden önce sayfayı yenileyin.');
       }
       const updated = JSON.stringify(next);
       localStorage.setItem(KEY, updated);
       lastRead = updated;
     } catch {
-      message('Değişiklik kaydedilemedi. Cihazdaki boş alanı ve tarayıcı izinlerini kontrol edin.');
-      return;
+      return fail('Değişiklik kaydedilemedi. Cihazdaki boş alanı ve tarayıcı izinlerini kontrol edin.');
     }
     saved = next;
     populate(index);
     message(result);
-    select.focus();
+    if (focus) select.focus();
+    return true;
+  }
+
+  // Kaynak görselden yalnızca kullanıcı tarafından onaylanmış ayar yaması
+  // kaydolur; mevcut sahnenin tam görünümünü, görseli veya örnek bölgeleri almaz.
+  function saveReference(rawName, patch) {
+    if (reference.disabled) return fail('Kayıtlı profiller okunamadı. Sayfayı yenileyip tekrar deneyin.');
+    const label = typeof rawName === 'string' ? rawName.trim().normalize('NFC') : '';
+    if (!label || label.length > 40) return fail('1–40 karakter arasında bir profil adı girin.');
+    if ([...presets, ...saved].some(p => nameKey(p.name) === nameKey(label))) {
+      return fail('Bu profil adı zaten kullanılıyor. Başka bir ad seçin.');
+    }
+    const settings = sanitizeReferencePatch(patch);
+    if (Object.keys(settings).length === 0) return fail('En az bir geçerli görünüm ayarını onaylayın.');
+    const entry = { name: label, kind: REFERENCE, settings };
+    return persist([...saved, entry], presets.length + saved.length,
+      label + ' kaydedildi. Uygulamadan önce karşılaştırabilirsiniz.', { focus: false });
   }
 
   function ask(question, label, action) {
@@ -227,6 +258,7 @@ export function initAppearanceProfiles(parent, { read, apply }) {
   name.oninput = () => message();
   name.onfocus = () => name.select();
   el('[data-cancel]').onclick = () => { message(); select.focus(); };
+  reference.onclick = () => openReferenceProfileWizard({ save: saveReference });
   el('[data-use]').onclick = () => {
     const entry = selected();
     if (!entry) return;
@@ -248,6 +280,11 @@ export function initAppearanceProfiles(parent, { read, apply }) {
       next.push(entry);
       persist(next, presets.length + saved.length, label + ' kaydedildi.');
     } else {
+      if (next[index].kind === REFERENCE) {
+        message('Bu ad ekran görüntüsünden oluşturulmuş bir profile ait. Başka bir ad seçin.');
+        name.focus();
+        return;
+      }
       next[index] = entry;
       ask('“' + label + '” yeni ayarlarla güncellensin mi?', 'Güncelle',
         () => persist(next, presets.length + index, label + ' güncellendi.'));
@@ -265,13 +302,19 @@ export function initAppearanceProfiles(parent, { read, apply }) {
     const data = JSON.parse(lastRead ?? '[]');
     saved = data.map(item => {
       if (!item.name?.trim() || !item.settings || typeof item.settings !== 'object') throw new Error();
+      if (item.kind === REFERENCE) {
+        const settings = sanitizeReferencePatch(item.settings);
+        if (!Object.keys(settings).length) throw new Error();
+        return { name: item.name, kind: REFERENCE, settings };
+      }
       return { name: item.name, settings: snapshot(item.settings) };
     });
     populate(presets.findIndex(item => item.id === normalizeDeviceProfile(read().deviceProfile)));
   } catch {
     populate(presets.findIndex(item => item.id === normalizeDeviceProfile(read().deviceProfile)));
     save.disabled = true;
+    reference.disabled = true;
     message('Kayıtlı profiller okunamadı. Hazır profilleri kullanabilirsiniz.');
   }
-  return { refresh };
+  return { refresh, saveReference };
 }

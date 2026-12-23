@@ -3,7 +3,7 @@
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
 Son güncelleme: 2026-12-23
-Güncel çalışma: Faz 72 cihaz ve masaüstü görünüm profilleri. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Güncel çalışma: Faz 73 ekran görüntüsünden kişisel profil. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -12,6 +12,12 @@ Güncel çalışma: Faz 72 cihaz ve masaüstü görünüm profilleri. Doğrulama
 - Masaüstü profili geniş ekranda sohbet listesini ve konuşmayı yan yana gösterir. Dar ekranda yalnız sohbet alanı kullanılır; mevcut ekran PNG’si bu düzeni korur. 9:16/4:5 PNG ve 9:16 video çıktısında masaüstü stili korunur, yan liste gösterilmez.
 - **Tam önizleme** mesajları oynatmadan gösterir. **Düzenle** ile bir öğeye dokununca ilgili ayar açılır. Normal önizleme ve kayıt ekranında tek dokunuşla stil değişmez.
 - Her sohbet kendi normal ve interaktif senaryosunu tutar. Eski projelerin ortak senaryosu son seçili sohbetle açılır. Sohbet değişince geri alma geçmişi temizlenir. Kaydedilmemiş mesaj formları oturum boyunca kendi sohbetlerinde saklanır.
+
+## Ekran görüntüsünden görünüm profili
+
+**Görünüm → Tema → Görünüm profilleri → Ekran görüntüsünden oluştur** aracında yerel PNG, JPEG veya WebP referansı seçin. Durum çubuğu, sohbet başlığı, gelen/giden balon ve arka plan için örnek renk bölgelerini işaretleyin. Yalnız ihtiyaç duyduğunuz alanları seçin; karışık bölgeler için tekrar seçim yapabilir veya önerilen renkleri düzeltebilirsiniz. Kaynak piksel/CSS piksel ölçeğini gerçekten biliyorsanız üst çubuk yüksekliği ve yaklaşık yazı boyutunu da işaretleyebilirsiniz. Öneriler kesin cihaz ölçümü değildir.
+
+Her öneriyi ayrı onaylayın, bir profil adı verin ve kaydedin. Kaydedilen kişisel referans profilini mevcut görünümle karşılaştırarak ayrıca uygulayın. Yalnız seçili ayarlar değişir; saat, operatör, pil, konuşma, kişiler ve zaman planı korunur. Kaynak görsel ve bölge koordinatları kaydedilmez; metin tanıma veya ağ üzerinden görsel işleme yapılmaz. Görseli tekrar yüklemeden profili sonraki oturumlarda kullanabilirsiniz. Kapatmak veya iptal etmek projeye dokunmaz.
 
 ## Yeni çalışma akışı
 
