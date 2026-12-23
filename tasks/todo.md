@@ -1,3 +1,21 @@
+## Faz 73 — Ekran görüntüsünden kişisel profil
+
+- [x] Yerel, sınırlandırılmış görsel okuma ve örnek bölge seçimi; mevcut renk çıkarımını yeniden kullan, belirsizliği belirt.
+- [x] Durum çubuğu/başlık/gelen-giden balon/arka plan, istenirse yazı renkleri; bilinen ölçeğe bağlı yaklaşık üst çubuk ve yazı ölçüleri.
+- [x] Her öneriyi ayrı düzenle ve onayla; seçilmeyen ayarı değiştirme. Önce kaydet, mevcut profil karşılaştırmasıyla ayrıca uygula/geri al.
+- [x] Kaydedilen referans profil yalnız doğrulanmış ayar yaması olsun. Kaynak resim, koordinat, dosya adı, kişi, mesaj, OCR veya veri URL'si kaydedilmesin; kapat/iptal/yükleme hatasında kaynak bellekten temizlensin.
+- [x] Açık/koyu sentetik referanslarla renk/ölçü, belirsiz örnek, iptal, kaydetme, yeniden açma, geri alma, depolama ve dışa aktarma kabulü; mobil/masaüstü erişilebilirlik ve klavye alternatifi.
+- [x] Tam test, PWA ve portable derleme.
+- [ ] GitHub Pages yayını ve canlı doğrulama.
+
+Tasarım: yerel (PNG/JPEG/WebP) referans; görselin üzerinde seçilen bölgelerin baskın tonları aday renkleri oluşturur. Ölçek kullanıcı açıkça biliyorsa ölçü tahmini yapılır. Tahminler hiçbir zaman varsayılan olarak onaylanmaz; kullanıcı tema dahil her değeri seçer. Görselden arayüz kopyalanmaz, renk/ölçü mevcut özgün sahneye uyarlanır. Kaydet ve uygula ayrı işlemlerdir.
+
+### Faz 73 doğrulama — 23 Aralık 2026
+
+- 47 test dosyası, 667/667 başarılı; %85,76 satır kapsamı. Son hedefli 38/38 test başarılı. PWA ve tek HTML derlemeleri geçti. Yerel tam kapsam turu, eşzamanlı tarayıcı ve derlemelerin ilk turdaki zaman aşımından sonra 2 worker ve 20/30 sn test/hook süreleriyle tekrarlandı.
+- Chromium 143: 320×640, 390×844, 844×390 ve 1280×900; açık/koyu sentetik görüntüler, dokunmatik sürükleme ve koordinat girişi; belirsiz renkler onaysız, profil kaydetme/karşılaştırma/uygulama/geri alma, sayfayı yenilemeden önce ve sonra proje bütünlüğü. İki profil kaynak dosyasız yeniden kullanıldı. Gerçek PNG 390×750 ve 400×820; seçilen durum çubuğu rengi pikselden doğrulandı.
+- Yerel PNG, JPEG (EXIF yönü dahil), kayıplı/kayıpsız WebP, 18 MP küçültme, bozuk dosya ve boyut sınırları denendi. Görsel işleme/kayıt sırasında ağ isteği oluşmadığı, kaynak verinin depolanmadığı kontrol edildi. Ölçüler yalnız bilinen piksel oranında, yazı yüksekliği/0,75 yaklaşık varsayımıyla önerilir; profil bir arayüz, yazı veya görsel rekonstrüksiyonu değildir. Fiziksel Android/iOS ve Safari/Firefox kabulü ayrıca gerekir.
+
 ## Faz 72 — Telefon ve web profilleri
 
 - [x] Kalıcı cihaz görünümü (klasik, HyperOS/iOS/One UI/Pixel esintili, masaüstü), eski projelerle uyum.
@@ -5,7 +23,7 @@
 - [x] Profilin durum çubuğu, tipografi, balon ve ekran geometrisini canlı sahne ve PNG çıktısında paylaş; geniş masaüstü yerleşimi, dikey çıktı sınırlarını belirt.
 - [x] Profil değiştirme, kayıt/yükleme, geçmiş, tema, PNG ve mobil/masaüstü regresyon testleri.
 - [x] Tam test, PWA/portable derleme.
-- [ ] GitHub Pages yayını ve canlı doğrulama.
+- [x] GitHub Pages yayını ve canlı doğrulama (PR #86, bd82dc8; 390 ve 1280 px canlı PNG).
 
 Tasarım: özgün cihaz esintileri, mevcut klasik görünüm varsayılan. Hazır cihaz profilleri yalnız görünüm ölçülerini değiştirir; tema ve kullanıcı renkleri korunur. Masaüstü kendine ait geniş sahne yerleşimi; mevcut dikey video sözleşmesi korunur.
 

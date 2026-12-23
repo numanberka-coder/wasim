@@ -112,9 +112,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 72. **Efor** — Büyük, deneysel.
 
-- [ ] Mevcut renk çıkarma aracını kullan. Kullanıcı durum çubuğu, başlık, balon ve arka plan bölgelerini işaretleyebilsin.
-- [ ] Önce renkleri öner. Ölçek biliniyorsa yaklaşık yükseklik ve yazı boyutu önerilerini ekle. Her değeri ayrı kabul veya düzeltme imkânı ver.
-- [ ] Görseli cihaz içinde işle. Profilde yalnız onaylanan ayarları sakla. Kaynak ekran görüntüsünü, mesajları veya isimleri projeye ekleme.
+- [x] Mevcut renk çıkarma aracını kullan. Kullanıcı durum çubuğu, başlık, balon ve arka plan bölgelerini işaretleyebilsin.
+- [x] Önce renkleri öner. Ölçek biliniyorsa yaklaşık yükseklik ve yazı boyutu önerilerini ekle. Her değeri ayrı kabul veya düzeltme imkânı ver.
+- [x] Görseli cihaz içinde işle. Profilde yalnız onaylanan ayarları sakla. Kaynak ekran görüntüsünü, mesajları veya isimleri projeye ekleme.
 
 **Kabul** — Açık ve koyu referanstan iki ayrı profil oluşturulabilir. Belirsiz alanlar otomatik uygulanmaz. Profil yeniden açıldığında kaynak dosya gerekmez.
 
