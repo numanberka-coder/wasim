@@ -13,6 +13,8 @@ import { tokenizeCommand, validateScript, parseScriptDetailed, EventType } from 
 import { loadScript, play, isPlayerPlaying } from './player.js';
 import { undoLast, redoLast, getHistoryStatus, clearHistory } from './history.js';
 import { switchTab } from '../ui/tabs.js';
+import { openTextImportDialog } from '../ui/text-import-dialog.js';
+import { applyTextImport } from './text-import-transaction.js';
 import { commitScript, appendScenarioLine, textMessageLine, quoteToken, quoteForce } from './scenario-edit.js';
 
 let unsubscribeScript = null;
@@ -776,7 +778,7 @@ function setupMobileScriptFlow() {
           drafts.delete(activeId);
         }
         // Eski sohbetin geri alma kaydı bu sohbetin metnini değiştirmesin.
-        if (changed) clearHistory();
+        if (changed && !detail?.preserveHistory) clearHistory();
         const status = $('conversationEditStatus');
         if (status) status.textContent = '';
       }
@@ -799,7 +801,29 @@ function setupConversationToolbar() {
   if (!flow || $('conversationHistory')) return;
   const undo = createElement('button', { type: 'button', id: 'conversationUndo', className: 'secondary btn-sm', onClick: () => undoLast({ silent: true }) }, ['Geri Al']);
   const redo = createElement('button', { type: 'button', id: 'conversationRedo', className: 'secondary btn-sm', onClick: () => redoLast({ silent: true }) }, ['Yinele']);
-  const controls = createElement('div', { id: 'conversationHistory', className: 'conversation-toolbar', 'aria-label': 'Konuşma düzenleme geçmişi' }, [undo, redo]);
+  const importButton = createElement('button', {
+    type: 'button', id: 'conversationTextImport', className: 'secondary btn-sm',
+    'aria-haspopup': 'dialog',
+    onClick: () => {
+      if (isPlayerPlaying()) { showError('Aktarım için önce oynatmayı duraklatın.'); return; }
+      const active = state.getActiveConversation();
+      openTextImportDialog({
+        people: state.get('people'), selfName: state.get('selfName'), activeTitle: active.title,
+        onApply: payload => applyTextImport(payload, { expectedConversationId: active.id }),
+        onOpenScenario: () => {
+          const advanced = $('conversationTextAdvanced');
+          if (!advanced) return;
+          advanced.open = true;
+          // Modal closes asynchronously; restore first, then move focus.
+          window.setTimeout(() => {
+            $('scriptBox')?.focus({ preventScroll: true });
+            advanced.scrollIntoView?.({ block: 'nearest' });
+          }, 180);
+        },
+      });
+    },
+  }, ['Metinden aktar']);
+  const controls = createElement('div', { id: 'conversationHistory', className: 'conversation-toolbar', 'aria-label': 'Konuşma düzenleme araçları' }, [undo, redo, importButton]);
   const update = () => {
     if (!controls.isConnected) { document.removeEventListener('history:change', update); return; }
     const status = getHistoryStatus();
@@ -1055,7 +1079,7 @@ function summaryText(block) {
   if (raw.startsWith('@sticker '))  return `🏷️ ${tokenizeCommand(raw)[1] || '?'}: Sticker`;
   if (raw.startsWith('@link '))     return `🔗 ${tokenizeCommand(raw)[1] || '?'}: Link`;
   if (raw.startsWith('@viewonce ')) return `👁️ ${tokenizeCommand(raw)[1] || '?'}: Bir kez`;
-  const replyMatch = raw.match(/^(.+?)\s*>\s*(.+?)\s*:\s*(.+)$/);
+  const replyMatch = raw.match(/^([^:>]+?)\s*>\s*([^:]+?)\s*:\s*(.+)$/);
   if (replyMatch) return `↩️ ${replyMatch[1].trim()}: ${replyMatch[3].trim().slice(0, 40)}`;
   const msgMatch = raw.match(/^(.+?)\s*:\s*(.+)$/);
   if (msgMatch) return `💬 ${msgMatch[1].trim()}: ${msgMatch[2].trim().slice(0, 40)}`;

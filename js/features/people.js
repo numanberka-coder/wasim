@@ -4,6 +4,7 @@
 
 import { $, isValidUrl, createElement } from '../utils.js';
 import { state } from '../state.js';
+import { customSpeakerColor } from '../config.js';
 import { markInvalid, clearInvalid, showHint } from '../ui/validation.js';
 import { composeMessageForPerson } from './script-builder.js';
 import { confirmModal } from '../ui/modal.js';
@@ -290,6 +291,8 @@ function savePerson() {
   const selfCheckbox = $('pIsSelf');
   const wantsSelf = selfCheckbox?.checked || false;
 
+  const color = customSpeakerColor(people, editingName || name);
+
   // Handle rename
   if (editingName && editingName !== name) {
     delete people[editingName];
@@ -304,7 +307,7 @@ function savePerson() {
     }
   }
 
-  people[name] = { avatar };
+  people[name] = { avatar, ...(color ? { color } : {}) };
   state.set('people', people);
 
   // "Bu benim" toggle

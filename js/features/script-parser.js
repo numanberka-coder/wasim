@@ -366,7 +366,7 @@ function validateCommandLine(trimmed, lineNo, raw) {
 }
 
 function validateMessageLine(trimmed, lineNo, raw) {
-  const missingReplyText = trimmed.match(/^(.+?)\s*>\s*(.+?)\s*:\s*$/);
+  const missingReplyText = trimmed.match(/^([^:>]+?)\s*>\s*([^:]+?)\s*:\s*$/);
   if (missingReplyText) {
     return [createIssue({
       line: lineNo,
@@ -379,7 +379,7 @@ function validateMessageLine(trimmed, lineNo, raw) {
     })];
   }
 
-  const missingMessageText = trimmed.match(/^(.+?)\s*:\s*$/);
+  const missingMessageText = trimmed.match(/^([^:]+?)\s*:\s*$/);
   if (missingMessageText) {
     return [createIssue({
       line: lineNo,
@@ -723,7 +723,7 @@ export function parseLine(line) {
   }
 
   // Reply: Sender > ReplyTo: Message
-  const replyMatch = line.match(/^(.+?)\s*>\s*(.+?)\s*:\s*(.+)$/);
+  const replyMatch = line.match(/^([^:>]+?)\s*>\s*([^:]+?)\s*:\s*(.+)$/);
   if (replyMatch) {
     return {
       type: EventType.MESSAGE,

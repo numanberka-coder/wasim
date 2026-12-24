@@ -2,7 +2,7 @@
    STATE - Application State Management
    ======================================== */
 
-import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS } from './config.js';
+import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS, customSpeakerColor } from './config.js';
 import { deepClone, nowTime } from './utils.js';
 import { normalizeDeviceProfile } from './phone/device-profiles.js';
 import { normalizeLineIds, reconcileLineIds, normalizeLineTimes, normalizeLineTimings } from './features/script-identity.js';
@@ -573,7 +573,7 @@ export class StateManager {
       .sort((a, b) => a.localeCompare(b, 'tr'));
 
     activeNames.forEach((name, idx) => {
-      this.data.colorBySpeaker.set(name, COLOR_POOL[idx % COLOR_POOL.length]);
+      this.data.colorBySpeaker.set(name, customSpeakerColor(this.data.people, name) || COLOR_POOL[idx % COLOR_POOL.length]);
     });
   }
 
@@ -581,7 +581,7 @@ export class StateManager {
    * Get color for speaker
    */
   getColorForSpeaker(name) {
-    return this.data.colorBySpeaker.get(name) || 'var(--wa-text)';
+    return (!this.isSelf(name) && customSpeakerColor(this.data.people, name)) || this.data.colorBySpeaker.get(name) || 'var(--wa-text)';
   }
 
   /**

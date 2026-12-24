@@ -124,9 +124,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 66. **Efor** — Orta. Video çalışmasından bağımsız ilerleyebilir.
 
-- [ ] Mevcut “Ad: mesaj” ayrıştırıcısına toplu yapıştırma önizlemesi ekle. Bilinen kişileri eşleştir, yenilere renk öner, “Ben” seçimini göster.
-- [ ] Çok satırlı mesajları, aynı adlı kişileri ve tanınmayan satırları işaretle. Düz metin ve komutlu senaryo girişini ayır.
-- [ ] Sona ekle veya yeni sohbet oluştur seçenekleri sun. Onaydan önce hiçbir kayıt değişmesin. Toplu aktarım tek işlemle geri alınabilsin.
+- [x] Mevcut “Ad: mesaj” ayrıştırıcısına toplu yapıştırma önizlemesi ekle. Bilinen kişileri eşleştir, yenilere renk öner, “Ben” seçimini göster.
+- [x] Çok satırlı mesajları, aynı adlı kişileri ve tanınmayan satırları işaretle. Düz metin ve komutlu senaryo girişini ayır.
+- [x] Sona ekle veya yeni sohbet oluştur seçenekleri sun. Onaydan önce hiçbir kayıt değişmesin. Toplu aktarım tek işlemle geri alınabilsin.
 
 **Kabul** — 20 satırlık metinde iki yeni kişi ve bir belirsiz satır doğru gösterilir. İptal kayıtları değiştirmez. Aktarım ve geri alma sonrasında eski kişi listesi ve akış korunur.
 

@@ -2,7 +2,7 @@
 // the authored conversation as plain render data, using the player's event
 // semantics and the same reference/clock rules as the message renderer.
 import { state } from '../state.js';
-import { COLOR_POOL } from '../config.js';
+import { COLOR_POOL, customSpeakerColor } from '../config.js';
 import { nowTime, minutesToTime, timeToMinutes } from '../utils.js';
 import { EventType, parseScriptDetailed } from './script-parser.js';
 import { referenceId, resolveMessageTarget } from './script-identity.js';
@@ -67,6 +67,7 @@ export function createExportSnapshot({
   history = state.get('messages') || [],
   settings = state.get('messageTimes'),
   selfName = state.get('selfName'),
+  people = state.get('people'),
   live = typeof document !== 'undefined' && document.getElementById('composerMode')?.value === 'live',
   chatBody = typeof document !== 'undefined' ? document.getElementById('chatBody') : null,
   fallbackTime = nowTime(),
@@ -85,7 +86,7 @@ export function createExportSnapshot({
   }
 
   const { events, summary } = parseScriptDetailed(scenario.text, scenario.ids, scenario.times);
-  return projectExportEvents({ events, summary, selfName, settings, fallbackTime });
+  return projectExportEvents({ events, summary, selfName, people, settings, fallbackTime });
 }
 
 /** Recreate a prefix of a frozen timed scene, without modifying live state.
@@ -98,6 +99,7 @@ export function projectExportEvents({
   fullEvents = events,
   summary = { errors: 0, warnings: 0 },
   selfName = state.get('selfName'),
+  people = state.get('people'),
   settings = state.get('messageTimes'),
   fallbackTime = nowTime(),
 } = {}) {
@@ -107,7 +109,7 @@ export function projectExportEvents({
   function updateColors() {
     colorBySpeaker.clear();
     Array.from(members).filter(name => !self(name)).sort((a, b) => a.localeCompare(b, 'tr'))
-      .forEach((name, index) => colorBySpeaker.set(name, COLOR_POOL[index % COLOR_POOL.length]));
+      .forEach((name, index) => colorBySpeaker.set(name, customSpeakerColor(people, name) || COLOR_POOL[index % COLOR_POOL.length]));
   }
   updateColors();
   const colorOf = speaker => colorBySpeaker.get(speaker) || 'var(--wa-text)';
