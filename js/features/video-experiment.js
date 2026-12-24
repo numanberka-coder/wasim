@@ -5,6 +5,8 @@ import { createSceneTimeline, timelineFrameAt } from './timeline.js';
 import { projectExportEvents } from './export-snapshot.js';
 import { createVideoFrameRenderer } from './export-renderer.js';
 import { EventType } from './script-parser.js';
+import { state } from '../state.js';
+import { customSpeakerColor } from '../config.js';
 
 export const VIDEO_EXPERIMENT = Object.freeze({
   width: 360,
@@ -270,6 +272,8 @@ async function recordPlan({ scene, plan, options, mimeType, signal, onProgress, 
   if (!capabilities.formats.some(format => format.mimeType === selected)) throw new Error('Bu video biçimi tarayıcıda desteklenmiyor.');
   const { width, height, durationMs, fps } = options;
   recording = true;
+  const sourcePeople = state.get('people') || {};
+  const people = Object.fromEntries(Object.keys(sourcePeople).map(name => [name, { color: customSpeakerColor(sourcePeople, name) }]));
   const frames = [];
   const preparationStart = performance.now();
   const local = new AbortController();
@@ -296,6 +300,7 @@ async function recordPlan({ scene, plan, options, mimeType, signal, onProgress, 
         fullEvents: scene.events,
         summary: scene.summary,
         selfName: scene.selfName,
+        people,
         settings: scene.messageTimes,
         fallbackTime: scene.fallbackTime,
       });

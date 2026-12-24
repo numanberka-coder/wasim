@@ -56,6 +56,19 @@ describe('export-only conversation snapshot', () => {
     expect(document.body.innerHTML).toBe(before.html);
   });
 
+  it('uses an explicitly imported speaker color in authored export while old people keep automatic colors', () => {
+    state.set('people', { Me: { avatar: '', color: '#f00000' }, Ali: { avatar: '', color: '#123abc' }, Veli: { avatar: '' }, Test: { avatar: '', color: 'url(bad)' } }, true);
+    const snapshot = snapshotOf(['Ali: Merhaba', 'Me > Ali: Yanıt', 'Veli: Selam', 'Test: Merhaba']);
+    expect(snapshot.messages[0].exportSpeakerColor).toBe('#123abc');
+    expect(snapshot.messages[1].exportReplyColor).toBe('#123abc');
+    expect(snapshot.messages[1].exportSpeakerColor).toBe('var(--wa-text)');
+    expect(snapshot.messages[2].exportSpeakerColor).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(snapshot.messages[3].exportSpeakerColor).toMatch(/^#[0-9a-f]{6}$/i);
+    state.addActive('Ali');
+    expect(state.getColorForSpeaker('Ali')).toBe('#123abc');
+    expect(state.getColorForSpeaker('Me')).toBe('var(--wa-text)');
+  });
+
   it('matches the real immediate player for the same unplayed script', () => {
     document.body.innerHTML = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html').body.innerHTML;
     const scenario = '@add Ali\n@sent\nAli: Aynı\nAli: Aynı\n@reaction Me 👍 #0\n@leave Ali\nAli: Gösterme\n@add Ali\nMe > Ali: Yanıt\n@typing Ali 600\n@voice Ali 10s Ses\n@system Bitti';

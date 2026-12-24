@@ -352,6 +352,16 @@ describe('parseLine', () => {
       });
     });
 
+    it('does not interpret greater-than signs or trailing colons in text as reply syntax', () => {
+      for (const text of ['3 > 2: doğru', 'Saat:', '@wait 500', 'https://example.test:444']) {
+        const parsed = parseScriptDetailed('Ali: ' + text);
+        expect(parsed.issues).toEqual([]);
+        expect(parsed.events).toEqual([{ type: EventType.MESSAGE, who: 'Ali', text }]);
+      }
+      expect(parseScriptDetailed('Ali:').summary.errors).toBe(1);
+      expect(parseScriptDetailed('Ali > Me:').summary.errors).toBe(1);
+    });
+
     it('handles message with colons in text', () => {
       const result = parseLine('Ali: Saat: 14:00');
       expect(result.who).toBe('Ali');

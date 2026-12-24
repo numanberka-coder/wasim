@@ -1,3 +1,20 @@
+## Faz 74 — Düz metinden konuşma oluştur
+
+- [x] Düz metin ayrıştırma: Ad: mesaj, Türkçe/Unicode isim eşleştirmesi, aynı isim çakışması, çok satırlı metin ve tanınmayan/komutlu satırları açıkça ayır; güvenli metin üretimi.
+- [x] Toplu yapıştırma modalı; kişi eşleştirme, yeni kişi renk önerisi ve mevcut Ben kişisine eşleme; düz metin/komutlu senaryo ayrımı, satır bazında kararlar ve önizleme.
+- [x] Hedef: aktif sohbetin sonuna ekle veya ayrı sohbet oluştur. Onaydan önce proje değişmesin; tek işlem, tek geri al/yinele, eski sohbet/kişi/kimlik/saat/zamanlama korunur.
+- [x] 20 satır (iki yeni kişi ve bir belirsiz satır), kişi çakışması, çok satır/komut, iptal, aktarım, geri alma/yinele, yeniden açma; mobil/masaüstü erişim.
+- [x] Tam test, PWA ve portable derleme.
+- [ ] GitHub Pages yayını ve canlı doğrulama (sonuçları PR yorumunda).
+
+Tasarım: Senaryo alanının yanında ayrı düz metin aktarımı. Belirsiz satırlar sessizce eklenmez. Komutlu senaryo açıkça ayrı girişte kalır; kullanıcı mevcut kendi kişisini bir metin konuşmacısına eşleyebilir (projenin Ben kimliğini değiştirmez). Satır kimliği ve eski zamanlama korunur. Kaynak metin yalnız onaylanan mesajlar olarak projeye girer.
+
+### Faz 74 doğrulama — 24 Aralık 2026
+
+- Hedefli model, dialog, işlem, eski ayrıştırıcı, durum, çıktı ve uygulama testleri başarılı (145/145 ilgili test; son transaction 6/6, model/dialog 19/19). Son kaynakla 50 test dosyası, 694/694 başarılı, %86,54 satır kapsamı (2 worker, 20/30 sn test/hook süreleri); PWA ve portable derlemeleri geçti. GitHub test ve yayın sonucu PR yorumunda doğrulanacak.
+- Chromium: 320×640, 390×844, 844×390 ve 1280×900; 20 kaynak satırı, 19 mesaj, iki yeni kişi ve bir belirsiz satır. İptal/önizlemede proje değişmedi; sonuna ekle, geri al/yinele, eski kimlik/saat/zamanlama/kişi/mesajların korunması; yeni sohbet, ayrık komut, devam satırı, yeniden açma geçti. 390×750 ve 400×820 gerçek PNG'de yeni kişi rengi pikselden doğrulandı. Mobil ve masaüstü açık/koyu editör kabulü geçti; fiziksel cihaz ve Safari/Firefox ayrıca test edilmeli.
+- Devam satırı açık kararla tek boşlukla birleştirilir. 500 satır/100.000 karakter/100 konuşmacı sınırı. Yalnız canlı geçmişi olan sohbetlerde veya eklenen konuşmacı daha önce gruptan ayrıldıysa güvenli aktarım için yeni sohbet veya gerekli katılma olayı önerilir. Eski canlı geçmişi değiştirmeden senaryo sonuna eklenir, yeni akış oynatıldığında görünür. Yeni sohbet doğrudan önizleme oluşturur.
+
 ## Faz 73 — Ekran görüntüsünden kişisel profil
 
 - [x] Yerel, sınırlandırılmış görsel okuma ve örnek bölge seçimi; mevcut renk çıkarımını yeniden kullan, belirsizliği belirt.
@@ -6,7 +23,7 @@
 - [x] Kaydedilen referans profil yalnız doğrulanmış ayar yaması olsun. Kaynak resim, koordinat, dosya adı, kişi, mesaj, OCR veya veri URL'si kaydedilmesin; kapat/iptal/yükleme hatasında kaynak bellekten temizlensin.
 - [x] Açık/koyu sentetik referanslarla renk/ölçü, belirsiz örnek, iptal, kaydetme, yeniden açma, geri alma, depolama ve dışa aktarma kabulü; mobil/masaüstü erişilebilirlik ve klavye alternatifi.
 - [x] Tam test, PWA ve portable derleme.
-- [ ] GitHub Pages yayını ve canlı doğrulama.
+- [x] GitHub Pages yayını ve canlı doğrulama (PR #87, 356a71f; canlı mobil kaynak dosyasız kullanım ve PNG geçti).
 
 Tasarım: yerel (PNG/JPEG/WebP) referans; görselin üzerinde seçilen bölgelerin baskın tonları aday renkleri oluşturur. Ölçek kullanıcı açıkça biliyorsa ölçü tahmini yapılır. Tahminler hiçbir zaman varsayılan olarak onaylanmaz; kullanıcı tema dahil her değeri seçer. Görselden arayüz kopyalanmaz, renk/ölçü mevcut özgün sahneye uyarlanır. Kaydet ve uygula ayrı işlemlerdir.
 

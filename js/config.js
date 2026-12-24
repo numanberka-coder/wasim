@@ -49,6 +49,13 @@ export const COLOR_POOL = [
   '#93c5fd', '#f9a8d4', '#fb923c', '#a78bfa'
 ];
 
+// Imported person colors are opt-in; old projects retain the automatic palette.
+export function customSpeakerColor(people, name) {
+  if (!people || !Object.hasOwn(people, name)) return null;
+  const value = people[name]?.color;
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null;
+}
+
 export const DEFAULT_PEOPLE = {
   'Me': { avatar: '' },
   'Nietzsche': { avatar: 'https://i.pravatar.cc/80?img=13' },

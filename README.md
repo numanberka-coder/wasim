@@ -2,8 +2,8 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-12-23
-Güncel çalışma: Faz 73 ekran görüntüsünden kişisel profil. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Son güncelleme: 2026-12-24
+Güncel çalışma: Faz 74 düz metinden toplu konuşma oluşturma. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
 
 ## Görünüm ve sohbetler
 
@@ -18,6 +18,12 @@ Güncel çalışma: Faz 73 ekran görüntüsünden kişisel profil. Doğrulama s
 **Görünüm → Tema → Görünüm profilleri → Ekran görüntüsünden oluştur** aracında yerel PNG, JPEG veya WebP referansı seçin. Durum çubuğu, sohbet başlığı, gelen/giden balon ve arka plan için örnek renk bölgelerini işaretleyin. Yalnız ihtiyaç duyduğunuz alanları seçin; karışık bölgeler için tekrar seçim yapabilir veya önerilen renkleri düzeltebilirsiniz. Kaynak piksel/CSS piksel ölçeğini gerçekten biliyorsanız üst çubuk yüksekliği ve yaklaşık yazı boyutunu da işaretleyebilirsiniz. Öneriler kesin cihaz ölçümü değildir.
 
 Her öneriyi ayrı onaylayın, bir profil adı verin ve kaydedin. Kaydedilen kişisel referans profilini mevcut görünümle karşılaştırarak ayrıca uygulayın. Yalnız seçili ayarlar değişir; saat, operatör, pil, konuşma, kişiler ve zaman planı korunur. Kaynak görsel ve bölge koordinatları kaydedilmez; metin tanıma veya ağ üzerinden görsel işleme yapılmaz. Görseli tekrar yüklemeden profili sonraki oturumlarda kullanabilirsiniz. Kapatmak veya iptal etmek projeye dokunmaz.
+
+## Düz metinden konuşma oluşturma
+
+**Konuşma → Mesaj Akışı → Metinden aktar** ile `Ad: mesaj` biçiminde bir diyalogu topluca yapıştırın. Önizlemede mevcut kişilerle eşleştirin, yeni kişilerin adını ve rengini seçin veya bir konuşmacıyı mevcut Ben kişisine eşleyin. Tanınmayan satırlar, birden fazla olası kişi eşleşmesi ve senaryo komutları açıkça ayrılır. Tek bir fiziksel senaryo satırı kullanıldığından bir mesaja bağladığınız devam satırı bir boşlukla birleştirilir. Komutları çalıştırmak için ayrı gelişmiş metin düzenleyicisini kullanın.
+
+Mevcut sohbetin senaryo sonuna ekleyebilir veya yeni bir sohbet oluşturabilirsiniz. Onaydan önce kişi ve konuşma verileri değişmez. Aktarım tek adımda geri alınabilir ve yinelenebilir; eski satır kimlikleri, saatler ve zamanlama korunur. Yeni kişi renkleri canlı sahne ile görsel ve video çıktılarında kullanılır.
 
 ## Yeni çalışma akışı
 
