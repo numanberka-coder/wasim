@@ -2,8 +2,16 @@
 
 Tarayici tabanli WhatsApp simulatoru. Sosyal medya icerik uretimi, egitim, destek, satis ve topluluk senaryolari icin gercekci WhatsApp gorunumu saglar. Senaryo yazilir, telefon simulatorunde oynatilir ve PNG export alinabilir.
 
-Son güncelleme: 2026-12-24
-Güncel çalışma: Faz 74 düz metinden toplu konuşma oluşturma. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+Son güncelleme: 2026-12-26
+Güncel çalışma: Faz 75 kişi bazında karakter davranışları. Doğrulama sonuçları ve açık kabul maddeleri: [tasks/todo.md](tasks/todo.md).
+
+## Karakter davranışları
+
+**Konuşma → Oynatma → Karakter davranışları** bölümünden aktif sohbetin konuşmacıları için ayrı ayrı okuma gecikmesi, yazma hızı (karakter/saniye), yanıt aralığı, yazarken duraklama olasılığı ve süresi belirleyin. Bir kişiyi etkinleştirmek isteğe bağlıdır. Kendi mesajınızda yazıyor göstergesi görünmez.
+
+**Zamanlamayı önizle** mevcut ve önerilen süreleri yan yana gösterir. **Uygula** seçildiğinde üretilen süreler konuşmaya kaydedilir ve bir adımda geri alınabilir. Aynı sahnenin tekrar oynatılması, zamana gitme, döngü ve video çıktısı aynı zaman planını kullanır. Zaman çizelgesinde elle belirlenen bekleme/süreler ve açık `@wait`/`@typing` komutları önceliklidir.
+
+Profiller sohbet bazındadır. Üretim yalnızca onayla yapılır: yeni veya sonradan düzenlenen satırlar için **Yeniden üret ve önizle** seçeneğini kullanın. Tüm profilleri kapatıp uygulayarak otomatik karakter zamanlamalarını kaldırabilirsiniz. Eski projeler ve canlı/interaktif yanıt modu mevcut davranışlarını korur.
 
 ## Görünüm ve sohbetler
 

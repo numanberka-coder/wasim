@@ -1,7 +1,7 @@
 // Local-only video pipeline. Render distinct scene states before encoding so
 // DOM rendering does not make the video clock drift. Bound raw-frame memory
 // and encoded output explicitly; do not silently crop/downgrade a selection.
-import { createSceneTimeline, timelineFrameAt } from './timeline.js';
+import { createSceneTimeline, entryTypingBoundaries, timelineFrameAt } from './timeline.js';
 import { projectExportEvents } from './export-snapshot.js';
 import { createVideoFrameRenderer } from './export-renderer.js';
 import { EventType } from './script-parser.js';
@@ -82,8 +82,10 @@ function collectFrames(timeline, { startMs, endMs, maxFrames, inclusiveEnd, limi
     if (entry.startMs > endMs) break;
     // Waits and tick defaults don't redraw existing messages. Typing start
     // and end, message delivery, visible system effects and reactions do.
-    if (entry.typing && includes(entry.startMs)) timestamps.add(entry.startMs);
-    if ((entry.typing || VISIBLE_EVENTS.has(entry.event.type)) && includes(entry.endMs)) timestamps.add(entry.endMs);
+    for (const boundary of entryTypingBoundaries(entry)) {
+      if (includes(boundary)) timestamps.add(boundary);
+    }
+    if (VISIBLE_EVENTS.has(entry.event.type) && includes(entry.endMs)) timestamps.add(entry.endMs);
   }
   if (inclusiveEnd) timestamps.add(endMs);
 

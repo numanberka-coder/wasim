@@ -71,3 +71,47 @@ describe('deterministic timeline', () => {
     expect(eventsToScript(parsed.events)).toBe('@wait 1000');
   });
 });
+
+describe('phase 75 generated scene timing', () => {
+  const generated = { gapBeforeMs: 250, durationMs: 1200, pauseStartMs: 400, pauseDurationMs: 300 };
+
+  it('uses saved intervals with a deterministic internal typing pause, without changing the authored clock', () => {
+    const scenario = {
+      text: 'Ali: hello\nMe: hi', ids: ['a', 'b'],
+      timings: { a: { generated }, b: { generated } },
+    };
+    const scene = plan('', { scenario });
+    const first = scene.entries[0];
+    expect(first).toMatchObject({
+      startMs: 250, endMs: 1450, durationMs: 1200, typing: 'Ali',
+      generatedStart: true, generatedDuration: true,
+      manualStart: false, manualDuration: false,
+      typingPause: { startMs: 650, endMs: 950 },
+    });
+    expect(scene.waits[0]).toMatchObject({ generated: true, durationMs: 250, manual: false });
+    expect([249, 250, 649, 650, 949, 950, 1449, 1450].map(ms => timelineFrameAt(scene, ms).typing))
+      .toEqual([null, 'Ali', 'Ali', null, null, 'Ali', 'Ali', null]);
+    expect(timelineFrameAt(scene, 949).events).toEqual([]);
+    expect(timelineFrameAt(scene, 1450).events.map(e => e.text)).toEqual(['hello']);
+    expect(scene.entries[1]).toMatchObject({ durationMs: 1200, startMs: 1700, typing: null, typingPause: null });
+    expect(scene.events.map(e => e.time)).toEqual(['23:59', '00:02']);
+    expect(plan('', { scenario, speed: 2500, jitter: 0 })).toEqual(scene);
+  });
+
+  it('prefers independently authored gaps and durations, and ignores generated timing on explicit commands or departed speakers', () => {
+    const ids = ['a', 'b', 'w', 't', 'leave', 'departed', 'add', 'back'];
+    const scenario = {
+      ids, text: 'Ali: one\nAli: two\n@wait 600\n@typing Ali 900\n@leave Ali\nAli: skipped\n@add Ali\nAli: back',
+      timings: Object.fromEntries(ids.map(id => [id, { generated }])),
+    };
+    scenario.timings.a.gapBeforeMs = 0;
+    scenario.timings.b.durationMs = 0;
+    const scene = plan('', { scenario, speed: 500, jitter: 0 });
+    expect(scene.entries[0]).toMatchObject({ startMs: 0, generatedStart: false, manualStart: true, generatedDuration: true, typingPause: { startMs: 400, endMs: 700 } });
+    expect(scene.entries[1]).toMatchObject({ durationMs: 0, generatedStart: true, generatedDuration: false, manualDuration: true, typingPause: null });
+    expect(scene.entries[2]).toMatchObject({ gapBeforeMs: 500, durationMs: 600, generatedStart: false, generatedDuration: false, typingPause: null });
+    expect(scene.entries[3]).toMatchObject({ gapBeforeMs: 500, durationMs: 900, generatedStart: false, generatedDuration: false, typingPause: null, typing: 'Ali' });
+    expect(scene.entries[5]).toMatchObject({ gapBeforeMs: 500, durationMs: 0, generatedStart: false, generatedDuration: false, typingPause: null, typing: null });
+    expect(scene.entries[7]).toMatchObject({ gapBeforeMs: 250, durationMs: 1200, generatedDuration: true, typing: 'Ali' });
+  });
+});

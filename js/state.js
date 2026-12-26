@@ -6,6 +6,7 @@ import { DEFAULT_STATE, DEFAULT_PEOPLE, COLOR_POOL, THEME_DEFAULTS, customSpeake
 import { deepClone, nowTime } from './utils.js';
 import { normalizeDeviceProfile } from './phone/device-profiles.js';
 import { normalizeLineIds, reconcileLineIds, normalizeLineTimes, normalizeLineTimings } from './features/script-identity.js';
+import { normalizeCharacterBehaviors } from './features/character-behavior-schema.js';
 
 const DEFAULT_CONVERSATION_ID = 'default';
 
@@ -115,6 +116,7 @@ function normalizeConversation(item, fallback) {
   const fallbackSeq = messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), -1) + 1;
 
   const scriptLineIds = typeof item?.script === 'string' ? normalizeLineIds(item.script, item.scriptLineIds) : (Array.isArray(item?.scriptLineIds) ? item.scriptLineIds.slice() : []);
+  const characterBehaviors = normalizeCharacterBehaviors(item?.characterBehaviors);
   return {
     id: cleanText(item?.id, base.id || DEFAULT_CONVERSATION_ID),
     script: typeof item?.script === 'string' ? item.script : '',
@@ -122,6 +124,7 @@ function normalizeConversation(item, fallback) {
     scriptLineIds,
     scriptLineTimes: normalizeLineTimes(scriptLineIds, item?.scriptLineTimes),
     scriptLineTimings: normalizeLineTimings(scriptLineIds, item?.scriptLineTimings),
+    ...(characterBehaviors.revision || Object.keys(characterBehaviors.profiles).length ? { characterBehaviors } : {}),
     interactiveScript: typeof item?.interactiveScript === 'string' ? item.interactiveScript : '',
     title: hasOwn('title') ? String(item.title ?? '').trim() : cleanText(base.title, DEFAULT_STATE.groupTitle),
     subtitle: hasOwn('subtitle') ? String(item.subtitle ?? '').trim() : cleanText(base.subtitle, DEFAULT_STATE.groupSubtitle),
@@ -423,6 +426,22 @@ export class StateManager {
     };
   }
 
+  // Configuration is scoped to the active conversation; generated intervals
+  // live separately in scriptLineTimings and do not change when a profile is read.
+  getCharacterBehaviors() {
+    const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
+    return normalizeCharacterBehaviors(active?.characterBehaviors);
+  }
+
+  setCharacterBehaviors(value, silent = false) {
+    const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
+    if (!active) return;
+    const normalized = normalizeCharacterBehaviors(value);
+    if (normalized.revision || Object.keys(normalized.profiles).length) active.characterBehaviors = normalized;
+    else delete active.characterBehaviors;
+    if (!silent) this.notify('conversations.characterBehaviors');
+  }
+
   setScenario(text, ids = null, silent = false, times = null, detail = null, timings = null) {
     const value = String(text ?? '');
     const active = this.data.conversations.items.find(item => item.id === this.data.conversations.activeId);
@@ -681,7 +700,7 @@ export class StateManager {
       this.data.messageSeq
     );
     if (shouldMirrorLegacyConversation(this.data.conversations)) {
-      const { scriptLineIds: ids, scriptLineTimes: times, scriptLineTimings: timings } = this.data.conversations.items[0];
+      const { scriptLineIds: ids, scriptLineTimes: times, scriptLineTimings: timings, characterBehaviors } = this.data.conversations.items[0];
       this.data.conversations.items[0] = createDefaultConversation(
         this.data.group,
         this.data.messages,
@@ -691,6 +710,7 @@ export class StateManager {
       this.data.conversations.items[0].scriptLineIds = ids;
       this.data.conversations.items[0].scriptLineTimes = times;
       this.data.conversations.items[0].scriptLineTimings = timings;
+      if (characterBehaviors) this.data.conversations.items[0].characterBehaviors = characterBehaviors;
       this.data.conversations.items[0].interactiveScript = this.data.player.interactiveScript;
     }
     this.data.phoneShellContent = normalizePhoneShellContent(this.data.phoneShellContent);
