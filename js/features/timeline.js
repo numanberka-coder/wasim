@@ -71,19 +71,24 @@ export function createSceneTimeline({
     const typingRandom = seededRandom(key + '|typing')();
     const gapRandom = seededRandom(key + '|gap')();
     const manual = source.scriptLineId && Object.hasOwn(timings, source.scriptLineId) ? timings[source.scriptLineId] : {};
-    const minStartMs = position;
-    const manualStart = manual.gapBeforeMs !== undefined;
-    const gapBeforeMs = manual.gapBeforeMs ?? autoGapBefore;
-    if (index > 0 || gapBeforeMs > 0) {
-      waits.push({ afterIndex: index - 1, startMs: position, endMs: position + gapBeforeMs, durationMs: gapBeforeMs, type: 'wait', manual: manualStart });
-      position += gapBeforeMs;
-    }
     const who = event.who || '?';
     const self = isSelfSpeaker(who, selfName);
     const eligible = self || members.has(who);
+    // Profile timings only apply to deliverable messages. Explicit commands
+    // and departed speakers retain their original timing semantics.
+    const generated = event.type === EventType.MESSAGE && eligible ? manual.generated : null;
+    const minStartMs = position;
+    const manualStart = manual.gapBeforeMs !== undefined;
+    const generatedStart = !manualStart && generated?.gapBeforeMs !== undefined;
+    const gapBeforeMs = manual.gapBeforeMs ?? generated?.gapBeforeMs ?? autoGapBefore;
+    if (index > 0 || gapBeforeMs > 0) {
+      waits.push({ afterIndex: index - 1, startMs: position, endMs: position + gapBeforeMs, durationMs: gapBeforeMs, type: 'wait', manual: manualStart, ...(generatedStart ? { generated: true } : {}) });
+      position += gapBeforeMs;
+    }
     let durationMs = 0;
     let typing = null;
-    let canEditDuration = false, manualDuration = false, minDurationMs = 0;
+    let canEditDuration = false, manualDuration = false, generatedDuration = false, minDurationMs = 0;
+    let typingPause = null;
 
     if (event.type === EventType.WAIT) {
       durationMs = event.ms;
@@ -107,6 +112,19 @@ export function createSceneTimeline({
       canEditDuration = true;
       manualDuration = manual.durationMs !== undefined;
       if (manualDuration) durationMs = manual.durationMs;
+      else if (generated?.durationMs !== undefined) {
+        generatedDuration = true;
+        durationMs = generated.durationMs;
+      }
+      // The optional pause is inside the generated typing duration (not an
+      // extra wait). A manually authored duration replaces that whole span.
+      if (typing && generatedDuration && generated.pauseStartMs > 0 && generated.pauseDurationMs > 0
+          && generated.pauseStartMs + generated.pauseDurationMs < durationMs) {
+        typingPause = {
+          startMs: position + generated.pauseStartMs,
+          endMs: position + generated.pauseStartMs + generated.pauseDurationMs,
+        };
+      }
       event.time = event.time || nextClock(clocks, fallback, delivered, previousTime);
       previousTime = event.time;
       delivered++;
@@ -116,7 +134,7 @@ export function createSceneTimeline({
     const endMs = position + durationMs;
     entries.push({
       event, index, startMs: position, endMs, durationMs, typing,
-      gapBeforeMs, manualStart, manualDuration, canEditDuration,
+      gapBeforeMs, manualStart, manualDuration, canEditDuration, generatedStart, generatedDuration, typingPause,
       minStartMs, maxStartMs: minStartMs + MAX_TIMING_MS,
       minDurationMs, maxDurationMs: canEditDuration ? MAX_TIMING_MS : 0,
     });
@@ -136,6 +154,29 @@ export function createSceneTimeline({
   };
 }
 
+/** Authoritative typing projection for seek, live playback, and video. */
+export function typingAtEntry(entry, positionMs) {
+  if (!entry?.typing || positionMs < entry.startMs || positionMs >= entry.endMs) return null;
+  const pause = entry.typingPause;
+  if (pause && positionMs >= pause.startMs && positionMs < pause.endMs) return null;
+  return entry.typing;
+}
+
+/** Internal typing pause boundaries are also visible video frame boundaries. */
+export function entryTypingBoundaries(entry) {
+  if (!entry?.typing) return [];
+  return entry.typingPause
+    ? [entry.startMs, entry.typingPause.startMs, entry.typingPause.endMs, entry.endMs]
+    : [entry.startMs, entry.endMs];
+}
+
+/** The next scene change that can move the clock (including a silent gap). */
+export function nextEntryBoundary(entry, positionMs) {
+  if (!entry) return Infinity;
+  if (entry.startMs > positionMs) return entry.startMs;
+  return entryTypingBoundaries(entry).find(ms => ms > positionMs) ?? entry.endMs;
+}
+
 export function timelineFrameAt(timeline, ms) {
   const positionMs = Math.max(0, Math.min(timeline.durationMs, finite(ms, 0)));
   // endMs order is monotonic; one binary search locates completed effects.
@@ -150,6 +191,6 @@ export function timelineFrameAt(timeline, ms) {
   const members = new Set(timeline.initialMembers);
   events.forEach(event => applyMembership(event, members));
   const next = timeline.entries[completedCount];
-  const typing = next && next.startMs <= positionMs && next.endMs > positionMs ? next.typing : null;
+  const typing = typingAtEntry(next, positionMs);
   return { events, typing, positionMs, completedCount, members: [...members] };
 }

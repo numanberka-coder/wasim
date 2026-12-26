@@ -1,3 +1,22 @@
+## Faz 75 — Karakter davranışları
+
+- [x] Sohbet bazında kişi davranışı modeli: okuma gecikmesi, yazma hızı, cevap aralığı, durup sürdürme olasılığı ve süresi; sınırlandırılmış ve deterministik üretim.
+- [x] Üretilen ritmi satır kimliğine bağlı ayrı metadata olarak kaydet; manuel gap/süre ve @wait/@typing komutlarını koru. Eski projeler varsayılan ritimde kalmalı.
+- [x] Karakter davranışları modalı; etkinleştirme, düzenleme, yeniden üretme, mevcut/öneri zamanlama önizlemesi, onay/iptal ve tek geri al/yinele.
+- [x] Ortak zaman çizelgesi, oynatma, aralık/döngü/seek ve video kareleri için yazma duraklaması sınırları. Eski etkileşimli mod değişmez.
+- [x] İki karakter aynı metinde farklı hız, %100 durup sürdürme, manuel bekleme, iki oynatma ve video kare planı aynı; JSON/multi-sohbet ve iptal/geri alma, mobil/masaüstü.
+- [x] Tam test, PWA ve portable derleme.
+- [ ] GitHub Pages yayını ve canlı doğrulama (PR yorumuyla doğrulanacak).
+
+Tasarım: Davranış profili sohbet bazında isteğe bağlıdır; ayrı üretim revizyonu mevcut yazma/cevap sürelerini sadece onaylı yeniden üretimde değiştirir. Üretilen süreler manuel değerlerden ayrılır, yeni/sonradan değiştirilen satırlar için kullanıcı yeniden üretir. Ben için yazma göstergesi gösterilmez. Önizleme salt okunur, canlı sohbet geçmişini değiştirmez. Normal senaryo ritmi uygulanır; canlı/interaktif yanıt motoru mevcut davranışını sürdürür.
+
+### Faz 75 doğrulama — 26 Aralık 2026
+
+- 53 test dosyası, 723/723 test başarılı, %87,03 satır kapsamı. PWA ve portable derlemeleri geçti.
+- Chromium 143: 320×640, 360×800, 390×844, 844×390 ve 1280×900; karşılaştırmalı önizleme, iptal, onay, geri al/yinele ve yeniden yükleme. Açık/koyu editörde modal ve alt düğmeler görünür, yatay taşma yok. Aynı metin iki kişide 6,2 sn (0,8 sn duraklama dahil) ve 1,08 sn. Elle sabitlenen gap ile 1,5 sn @wait aynen kaldı. Üretilen zamanlar JSON'a kaydedildi; seek ile gerçek yazıyor göstergesi durdu ve yeniden başladı.
+- Oynatma, pause/resume, loop ve video kareleri aynı deterministik sınırları kullanır; tekil ve çoklu sohbet round-trip, eski JSON, manual override, interaktif mod, iptal ve geçersiz/stale plan testleri geçti. 390 px Chromium'da gerçek VP9 WebM üretildi, indirildi, ffprobe ve örnek kareler ile açıldı (360×640, plan 11,698 sn, dosya 11,981 sn; MediaRecorder kare zamanlama farkı 0,283 sn).
+- Fiziksel cihaz ve Safari/Firefox doğrulaması yapılmadı. GitHub Test ve Pages sonuçları PR yorumunda izlenir.
+
 ## Faz 74 — Düz metinden konuşma oluştur
 
 - [x] Düz metin ayrıştırma: Ad: mesaj, Türkçe/Unicode isim eşleştirmesi, aynı isim çakışması, çok satırlı metin ve tanınmayan/komutlu satırları açıkça ayır; güvenli metin üretimi.
@@ -5,7 +24,7 @@
 - [x] Hedef: aktif sohbetin sonuna ekle veya ayrı sohbet oluştur. Onaydan önce proje değişmesin; tek işlem, tek geri al/yinele, eski sohbet/kişi/kimlik/saat/zamanlama korunur.
 - [x] 20 satır (iki yeni kişi ve bir belirsiz satır), kişi çakışması, çok satır/komut, iptal, aktarım, geri alma/yinele, yeniden açma; mobil/masaüstü erişim.
 - [x] Tam test, PWA ve portable derleme.
-- [ ] GitHub Pages yayını ve canlı doğrulama (sonuçları PR yorumunda).
+- [x] GitHub Pages yayını ve canlı doğrulama (PR #88, 1089a77; canlı mobil aktarım ve PNG geçti).
 
 Tasarım: Senaryo alanının yanında ayrı düz metin aktarımı. Belirsiz satırlar sessizce eklenmez. Komutlu senaryo açıkça ayrı girişte kalır; kullanıcı mevcut kendi kişisini bir metin konuşmacısına eşleyebilir (projenin Ben kimliğini değiştirmez). Satır kimliği ve eski zamanlama korunur. Kaynak metin yalnız onaylanan mesajlar olarak projeye girer.
 

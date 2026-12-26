@@ -27,6 +27,8 @@ import { initUiIcons } from './ui/ui-icons.js';
 import { openModal, confirmModal } from './ui/modal.js';
 import { openImageExport } from './ui/export-dialog.js';
 import { openTimelineEditor } from './ui/timeline-editor.js';
+import { openCharacterBehaviorDialog } from './ui/character-behavior-dialog.js';
+import { getCharacterBehaviorContext, prepareCharacterBehaviorPreview, applyCharacterBehaviorPreview } from './features/character-behavior-transaction.js';
 import { surfaceManager } from './ui/surface-manager.js';
 import { runUndoable, setRestoreHook, undoLast, redoLast } from './features/history.js';
 
@@ -1305,7 +1307,21 @@ function initTimeSeek() {
       });
     },
   }, ['Zaman Çizelgesi']);
-  body.prepend(timelineButton);
+  const behaviorButton = createElement('button', {
+    id: 'characterBehaviorBtn', type: 'button', className: 'secondary timeline-editor-launch',
+    'aria-haspopup': 'dialog', onClick: () => {
+      const context = getCharacterBehaviorContext();
+      openCharacterBehaviorDialog({
+        people: context.people,
+        selfName: context.selfName,
+        activeTitle: context.activeTitle,
+        behavior: context.behavior,
+        onPreview: profiles => prepareCharacterBehaviorPreview(profiles, context.signature),
+        onApply: applyCharacterBehaviorPreview,
+      });
+    },
+  }, ['Karakter davranışları']);
+  body.prepend(behaviorButton, timelineButton);
   const input = createElement('input', {
     id: 'playbackSeekSeconds', type: 'number', min: '0', step: 'any',
     inputmode: 'decimal', value: '0', 'aria-describedby': 'playbackSeekStatus',

@@ -484,3 +484,112 @@ describe('isolated video export playback suspension', () => {
     expect(texts()).toEqual(['Düzenlenmiş']);
   });
 });
+
+describe('phase 75 generated typing interruptions', () => {
+  const generated = { gapBeforeMs: 200, durationMs: 1200, pauseStartMs: 400, pauseDurationMs: 300 };
+  const speaker = () => document.querySelector('.typing-row')?.dataset.typingSpeaker || null;
+
+  function loadGeneratedScene() {
+    load('Ali: Bekliyorum');
+    const scenario = state.getScenario();
+    state.setScenario(scenario.text, scenario.ids, false, scenario.times, { timingOnly: true }, {
+      [scenario.ids[0]]: { generated },
+    });
+    return player.getPlaybackTimeline();
+  }
+
+  it('uses generated boundaries for real playback, pause/resume and direct seek', () => {
+    const original = loadGeneratedScene();
+    expect(player.play()).toBe(true);
+    expect(player.getPlaybackTimeline()).toEqual(original);
+    expect(speaker()).toBeNull();
+    vi.advanceTimersByTime(200);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(400);
+    expect(speaker()).toBeNull();
+    expect(texts()).toEqual([]);
+    vi.advanceTimersByTime(100);
+    player.pause();
+    expect(player.getPlaybackPosition()).toBe(700);
+    vi.advanceTimersByTime(6000);
+    expect(player.play()).toBe(true);
+    expect(speaker()).toBeNull();
+    vi.advanceTimersByTime(199);
+    expect(speaker()).toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(500);
+    expect(texts()).toEqual(['Bekliyorum']);
+    expect(speaker()).toBeNull();
+    for (const [ms, expected] of [[599, 'Ali'], [600, null], [900, 'Ali'], [1400, null]]) {
+      expect(player.seekPlayback(ms)).toBe(true);
+      expect(speaker()).toBe(expected);
+    }
+    expect(player.getPlaybackTimeline()).toEqual(original);
+    expect(texts()).toEqual(['Bekliyorum']);
+  });
+
+  it('loops and clips ranges at the same pause/resume positions without duplicate delivery', () => {
+    loadGeneratedScene();
+    expect(player.playPlaybackRange(500, 1400, { loop: true })).toBe(true);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(100);
+    expect(speaker()).toBeNull();
+    vi.advanceTimersByTime(300);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(500);
+    expect(player.getPlaybackPosition()).toBe(500);
+    expect(texts()).toEqual([]);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(900 * 2 + 100);
+    expect(speaker()).toBeNull();
+    expect(texts()).toEqual([]);
+    expect(player.playPlaybackRange(500, 650)).toBe(true);
+    vi.advanceTimersByTime(150);
+    expect(speaker()).toBeNull();
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(player.play()).toBe(true);
+    vi.advanceTimersByTime(250);
+    expect(speaker()).toBe('Ali');
+    vi.advanceTimersByTime(500);
+    expect(texts()).toEqual(['Bekliyorum']);
+  });
+
+  it('invalidates a running queue without clearing its already delivered messages', () => {
+    load('Me: İlk\nAli: Bekliyorum');
+    player.play();
+    vi.advanceTimersByTime(100);
+    expect(texts()).toEqual(['İlk']);
+    const saved = structuredClone(state.get('messages'));
+    const scenario = state.getScenario();
+    state.setScenario(scenario.text, scenario.ids, false, scenario.times, { timingOnly: true }, {
+      [scenario.ids[1]]: { generated },
+    });
+    vi.advanceTimersByTime(10000);
+    expect(state.get('player.queue')).toEqual([]);
+    expect(player.isPlayerPlaying()).toBe(false);
+    expect(state.get('messages')).toEqual(saved);
+    expect(state.get('conversations.items').find(item => item.id === state.get('conversations.activeId')).messages).toEqual(saved);
+  });
+
+  it('does not regenerate the stopped authored preview or remove extra saved live history on timing-only edits', () => {
+    const composer = document.createElement('select');
+    composer.id = 'composerMode';
+    composer.innerHTML = '<option value="scenario">Senaryo</option><option value="live">Canlı</option>';
+    document.body.append(composer);
+    state.setScenario('Ali: İlk', ['a'], false, null, { preview: true });
+    expect(texts()).toEqual(['İlk']);
+    state.addMessage({ text: 'Ek canlı mesaj', speaker: 'Ali', time: '12:34' });
+    const chat = document.getElementById('chatBody');
+    const sentinel = document.createElement('p');
+    sentinel.textContent = 'Ek canlı mesaj';
+    chat.append(sentinel);
+    const saved = structuredClone(state.get('messages'));
+    const persistedHistory = () => state.get('conversations.items').find(item => item.id === state.get('conversations.activeId')).messages;
+    const savedConversation = structuredClone(persistedHistory());
+    state.setScenario('Ali: İlk', ['a'], false, null, { preview: true, timingOnly: true }, { a: { generated } });
+    expect(chat.contains(sentinel)).toBe(true);
+    expect(state.get('messages')).toEqual(saved);
+    expect(persistedHistory()).toEqual(savedConversation);
+  });
+});

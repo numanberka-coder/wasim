@@ -1,3 +1,5 @@
+import { normalizeGeneratedTiming } from './character-behavior-schema.js';
+
 // Metin biçimi değişmez; satır kimlikleri sohbetin ayrı metadata alanında saklanır.
 let sequence = 0;
 function newId() {
@@ -81,6 +83,8 @@ export function normalizeLineTimings(ids, timings) {
     for (const key of ['gapBeforeMs', 'durationMs']) {
       if (Object.hasOwn(value, key) && isTimingMs(value[key])) normalized[key] = value[key];
     }
+    const generated = Object.hasOwn(value, 'generated') ? normalizeGeneratedTiming(value.generated) : undefined;
+    if (generated) normalized.generated = generated;
     if (Object.keys(normalized).length) {
       Object.defineProperty(result, id, { value: normalized, enumerable: true, configurable: true, writable: true });
     }

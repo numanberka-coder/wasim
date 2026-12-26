@@ -7,7 +7,7 @@ import { CONFIG } from '../config.js';
 import { state } from '../state.js';
 import { showToast, showError } from '../ui/toast.js';
 import { EventType, parseScriptDetailed } from './script-parser.js';
-import { createSceneTimeline } from './timeline.js';
+import { createSceneTimeline, nextEntryBoundary, typingAtEntry } from './timeline.js';
 import { addMessage, addSystemMessage, addTypingBubble, removeTypingBubble, clearChat, findMessageByTarget, applyReactionToMessage } from '../phone/messages.js';
 import { renderPeopleList, refreshManualSenderOptions } from './people.js';
 import { syncHeader } from '../phone/header.js';
@@ -98,7 +98,7 @@ state.subscribe((path, detail) => {
   if (path === 'player.playback') return;
   activeExportSuspension();
   syncReplyDraft(path);
-  if (path === 'player.script' && detail?.preview && isAuthorMode()) authorPreviewTarget = currentTarget();
+  if (path === 'player.script' && !detail?.timingOnly && detail?.preview && isAuthorMode()) authorPreviewTarget = currentTarget();
   if (!path || path === 'conversations' || path === 'conversations.activeId' || path === 'interactive.mode') {
     authorPreviewTarget = null;
     if (interactive.enabled || hasHistoryOnly()) setComposerMode('live');
@@ -110,7 +110,7 @@ state.subscribe((path, detail) => {
     // Düzenlenen, silinen veya yüklenen sohbette eski sıradan devam edilmez.
     clearPlaybackQueue();
   }
-  if (path === 'player.script' && authorPreviewTarget === currentTarget() && isAuthorMode()) {
+  if (path === 'player.script' && !detail?.timingOnly && authorPreviewTarget === currentTarget() && isAuthorMode()) {
     renderAuthoredScenario();
   }
   if (playbackOwner && !ownsActiveScene()) {
@@ -362,7 +362,7 @@ function advanceScene(time, showTyping = true) {
     player.cursor++;
   }
   const next = entries[player.cursor];
-  const speaker = showTyping && next && next.startMs <= time && time < next.endMs ? next.typing : null;
+  const speaker = showTyping ? typingAtEntry(next, time) : null;
   setTimelineTyping(speaker);
 }
 
@@ -449,7 +449,7 @@ function runScene(limit, playing, { loopStart = null, preserveTypingAtEnd = fals
 
     const next = playbackTimeline.entries[player.cursor];
     const inEvent = time >= next.startMs;
-    const boundary = Math.min(limit, inEvent ? next.endMs : next.startMs);
+    const boundary = Math.min(limit, nextEntryBoundary(next, time));
     const delay = Math.max(1, Math.min(2147483647, Math.ceil(boundary - time)));
     const timer = setTimeout(tick, delay);
     if (inEvent && next.durationMs > 0 && next.event.type !== EventType.WAIT) player.typingTimer = timer;

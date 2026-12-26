@@ -134,9 +134,9 @@ Başlangıç noktası [Faz 64 sonrası çalışma kaydı](tasks/todo.md). Aşağ
 
 **Ön koşul** — 70. **Efor** — Orta.
 
-- [ ] Kişi bazında okuma gecikmesi, yazma hızı, cevap aralığı ve yazmayı durdurup sürdürme olasılığı tanımla.
-- [ ] Önerilen zamanlamayı önce önizlet. Elle ayarlanan süreleri koru. “Yeniden üret” seçilmedikçe otomatik süreler sabit kalsın.
-- [ ] Davranışları isteğe bağlı tut. Eski projeler açıldığında mevcut ritim değişmesin.
+- [x] Kişi bazında okuma gecikmesi, yazma hızı, cevap aralığı ve yazmayı durdurup sürdürme olasılığı tanımla.
+- [x] Önerilen zamanlamayı önce önizlet. Elle ayarlanan süreleri koru. “Yeniden üret” seçilmedikçe otomatik süreler sabit kalsın.
+- [x] Davranışları isteğe bağlı tut. Eski projeler açıldığında mevcut ritim değişmesin.
 
 **Kabul** — Aynı metni iki farklı karakter farklı hızlarda yazar. Aynı projenin iki oynatımı ve video çıktısı aynı ritmi korur. Kullanıcının sabitlediği bekleme süresi değişmez.
 

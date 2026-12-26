@@ -300,3 +300,26 @@ describe('browser experiment recording contract', () => {
   });
 
 });
+
+describe('phase 75 video typing interruption', () => {
+  it('renders the same generated typing pause and exact resume boundaries, including a range starting inside the pause', () => {
+    const scene = timeline(['Ali: Mesaj'], {
+      scenario: {
+        ids: ['a'], text: 'Ali: Mesaj',
+        timings: { a: { generated: { gapBeforeMs: 300, durationMs: 1200, pauseStartMs: 400, pauseDurationMs: 300 } } },
+      },
+    });
+    const frames = planVideoFrames(scene);
+    const describeFrames = data => data.map(frame => [frame.positionMs, frame.timeMs, frame.typing, frame.completedCount]);
+    expect(describeFrames(frames)).toEqual([
+      [0, 0, null, 0], [300, 300, 'Ali', 0], [700, 700, null, 0],
+      [1000, 1000, 'Ali', 0], [1500, 1500, null, 1],
+    ]);
+    const ranged = getVideoExportPlan(scene, { startMs: 800, endMs: 1500 });
+    expect(describeFrames(ranged.frames)).toEqual([
+      [800, 0, null, 0], [1000, 200, 'Ali', 0], [1500, 700, null, 1],
+    ]);
+    expect(describeFrames(getVideoExportPlan(scene, { startMs: 300, endMs: 700 }).frames))
+      .toEqual([[300, 0, 'Ali', 0], [700, 400, null, 0]]);
+  });
+});
