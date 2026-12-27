@@ -1,3 +1,4 @@
+import { switchPhoneTheme } from '../phone/theme.js';
 import { DEFAULT_STATE, THEME_DEFAULTS, WALLPAPER_PRESETS } from '../config.js';
 import { statusBackground, statusInk } from '../contrast.js';
 import { DEVICE_PROFILES, getDeviceProfile, normalizeDeviceProfile } from '../phone/device-profiles.js';
@@ -163,7 +164,7 @@ export function initAppearanceProfiles(parent, { read, apply }) {
     const current = read();
     const clock = current.statusTimeOverride || nowTime();
     miniature(el('[data-current]'), current, clock);
-    miniature(el('[data-candidate]'), { ...current, ...entry.settings }, clock);
+    miniature(el('[data-candidate]'), { ...switchPhoneTheme(current, entry.settings.theme), ...entry.settings }, clock);
     el('.profile-current-name').textContent = getDeviceProfile(current.deviceProfile).name;
     if (entry.kind === REFERENCE) {
       el('[data-candidate] .profile-mini-name').textContent = entry.name;

@@ -1947,3 +1947,113 @@
   .scenario-composer-tools .composer-options { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   .composer-options .composer-history { grid-column: 1 / -1; justify-content: flex-end; }
 }
+
+/* Keep the in-phone controls independent of the surrounding editor theme. */
+.phone {
+  color-scheme: dark;
+  --speaker-surface: #202c33;
+  --speaker-field: #111b21;
+  --speaker-outline: #53666f;
+  --speaker-selected: #103a32;
+  --speaker-accent: #72e4b1;
+}
+.phone.light {
+  color-scheme: light;
+  --speaker-surface: #f0f2f5;
+  --speaker-field: #fff;
+  --speaker-outline: #b5c1c6;
+  --speaker-selected: #d9fdd3;
+  --speaker-accent: #006b53;
+}
+.phone :is(.scenario-composer-tools, .composer-options, .speaker-search-panel) {
+  background: var(--speaker-surface);
+  color: var(--wa-text);
+  border-color: var(--speaker-outline);
+}
+.phone .scenario-composer-tools :is(button, input, select) {
+  color: var(--wa-text);
+  background: var(--speaker-field);
+  border-color: var(--speaker-outline);
+}
+.phone .scenario-composer-tools label,
+.phone .scenario-composer-tools input::placeholder { color: var(--wa-text-secondary); }
+.phone .scenario-composer-tools :is([aria-pressed="true"], [aria-expanded="true"]),
+.phone .composer-reply-draft {
+  background: var(--speaker-selected);
+  border-color: var(--speaker-accent);
+  color: var(--wa-text);
+}
+.phone .scenario-composer-tools :is(.speaker-check, .speaker-more[data-mode="live"]) {
+  color: var(--speaker-accent);
+}
+.phone .speaker-avatar { background: var(--wa-input-bg); color: var(--wa-text); }
+.phone.light .msg-avatar { color: var(--wa-icon); }
+
+/* Honor custom header ink during typing as well as in the resting state. */
+.phone .header-status.is-typing { color: var(--wa-header-text-color, #00a884); }
+.phone.light .header-status.is-typing { color: var(--wa-header-text-color, #fff); }
+.phone .header-status.is-typing .header-typing-dots span { background: currentColor; }
+.phone .header-avatar.online::after { border-color: var(--wa-header-color, var(--wa-header)); }
+
+/* Secondary labels and missing-media previews used to assume a dark bubble. */
+.phone.light :is(.msg-location-sub, .msg-document-size, .msg-document-dl,
+    .msg-link-thumb-placeholder, .msg-link-url, .msg-viewonce-sub, .msg-media-fallback) {
+  color: #435761;
+}
+.phone.light :is(.msg-media-fallback, .msg-link-thumb) { background: rgba(17, 27, 33, .07); }
+.phone.light .msg-bubble .msg-voice.playing .msg-voice-dur,
+.phone.light .msg-link-site { color: #006b53; }
+.phone.light .msg-bubble.out .msg-voice-wave span:is(.played, .current) { background: #008069; }
+
+/* The wallpaper continues behind both controls, including custom images.
+   Document/video and studio renders without a composer keep their own body. */
+.phone:not(.light) {
+  --wa-text: #e9edef;
+  --wa-text-secondary: #8696a0;
+  --wa-input-bg: #2a3942;
+  --wa-divider: #222d34;
+  color: var(--wa-text);
+}
+.phone-chat-detail:has(> .chat-input) {
+  --composer-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  --composer-space: calc(64px + var(--composer-bottom));
+  background: var(--chat-wallpaper);
+  background-size: var(--chat-wallpaper-size);
+  background-blend-mode: var(--chat-wallpaper-blend);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+.phone-chat-detail:has(> .chat-input) > .chat-body { background: transparent; }
+.phone .phone-chat-detail > .chat-input {
+  flex: none;
+  padding: 10px 12px var(--composer-bottom);
+  min-height: var(--composer-space);
+  background: transparent;
+  pointer-events: none;
+}
+.phone .chat-input > :is(.composer-pill, .main-action-btn) {
+  pointer-events: auto;
+  box-shadow: 0 2px 6px #0003, 0 1px 2px #0002;
+}
+.phone .composer-pill { min-width: 0; }
+.phone .chat-input .main-action-btn { width: 54px; height: 54px; }
+.phone .chat-input .composer-input { background: transparent; color: var(--wa-text); }
+/* During playback and capture the editing tools disappear. Let messages
+   scroll under the floating controls but keep the last bubble fully readable. */
+:is(.recording-view .phone, .phone.scenario-preview-playing):not(.exporting)
+.phone-chat-detail:has(> .chat-input) > .chat-body {
+  margin-bottom: calc(-1 * var(--composer-space));
+  padding-bottom: calc(var(--composer-space) + 12px);
+  scroll-padding-bottom: var(--composer-space);
+}
+.phone-keyboard-open .phone-chat-detail:has(> .chat-input) { --composer-bottom: 6px; }
+@media (max-width: 355px) {
+  .phone .phone-chat-detail > .chat-input { padding-inline: 8px; gap: 6px; }
+  .phone .composer-pill { gap: 2px; }
+}
+/* html2canvas uses the input's text color for placeholders. */
+.phone.export-screen .chat-input .composer-input:placeholder-shown {
+  color: var(--wa-composer-placeholder);
+  height: 1.4em;
+  line-height: 1.4;
+}

@@ -1,3 +1,10 @@
+## Telefon teması ve yüzen mesaj alanı — 27 Aralık 2026
+
+- [x] Mesaj alanında kesintisiz duvar kâğıdı, ayrı yüzen kontroller ve son mesaj için boşluk.
+- [x] Telefon ana ekranı, sohbet ve menüleri için tutarlı tema. Özel renk ve zemini her tema için ayrı sakla.
+- [x] Chromium 320, 390 ve 1280 px ekranlarda açık/koyu geçişi, özel renklerin geri yüklenmesi, tam ekran alt boşluğu ve son balon kontrol edildi. 390×750 ekran PNG’si açılıp incelendi. Ana ekranın dört sekmesi telefon ve düzenleyici zıt temalardayken kontrol edildi.
+- [x] PWA ve taşınabilir derleme başarılı. Otomatik test ve GitHub Pages sonuçları ilgili PR üzerinden izlenir.
+
 ## Faz 75 — Karakter davranışları
 
 - [x] Sohbet bazında kişi davranışı modeli: okuma gecikmesi, yazma hızı, cevap aralığı, durup sürdürme olasılığı ve süresi; sınırlandırılmış ve deterministik üretim.

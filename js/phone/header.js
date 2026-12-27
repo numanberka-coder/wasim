@@ -1,3 +1,4 @@
+import { switchPhoneTheme } from './theme.js';
 /* ========================================
    HEADER - Chat Header Management
    ======================================== */
@@ -273,18 +274,10 @@ export function applyTheme(theme) {
   phone.classList.toggle('light', theme === 'light');
 }
 
-/** Yalnızca tema varsayılanlarını değiştir. Özel duvar kâğıdı ve renkleri koru. */
 export function setTheme(theme) {
   const settings = state.get('settings');
-  if (settings.theme === theme) return;
-  const from = THEME_DEFAULTS[settings.theme] || THEME_DEFAULTS.dark;
-  const to = THEME_DEFAULTS[theme];
-  const next = { ...settings, theme };
-  if (settings.wallpaperPreset === from.wallpaperPreset) next.wallpaperPreset = to.wallpaperPreset;
-  if (settings.wallpaperPreset === 'plain' || settings.wallpaperPreset === 'light-plain') {
-    next.wallpaperPreset = theme === 'light' ? 'light-plain' : 'plain';
-  }
-  if (settings.headerColor === from.headerColor || !settings.headerColor) next.headerColor = to.headerColor;
+  const next = switchPhoneTheme(settings, theme);
+  if (next === settings) return;
   state.set('settings', next);
   applyTheme(theme);
 }

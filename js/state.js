@@ -282,6 +282,7 @@ export class StateManager {
         showMembers: false,
         operatorName: 'Turkcell',
         theme: DEFAULT_STATE.theme,
+        inactivePalette: null,
         deviceProfile: DEFAULT_STATE.deviceProfile,
         statusTimeOverride: DEFAULT_STATE.statusTimeOverride,
         wallpaperPreset: DEFAULT_STATE.wallpaperPreset,
@@ -748,6 +749,7 @@ export class StateManager {
       Object.assign(this.data.group, data.group);
     }
 
+    this.data.settings.inactivePalette = null;
     if (data.settings) {
       Object.assign(this.data.settings, { statusBarTextColor: null, showMembers: false, operatorName: 'Turkcell' }, data.settings);
     }
@@ -815,6 +817,7 @@ export class StateManager {
       showMembers: false,
       operatorName: 'Turkcell',
       theme: 'dark',
+      inactivePalette: null,
       deviceProfile: DEFAULT_STATE.deviceProfile,
       statusTimeOverride: '',
       wallpaperPreset: 'default',
