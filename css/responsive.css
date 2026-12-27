@@ -1276,8 +1276,8 @@ body.mobile-menu-open .header-dropdown.mobile-action-sheet.is-open {
    light moda geçer.
    ======================================== */
 
-/* Dropdown menü — light */
-body.theme-light .header-dropdown {
+/* The shared home/chat dropdown follows the phone, independently of the editor. */
+.phone.light .header-dropdown {
   background: #ffffff;
   border-color: rgba(0, 0, 0, 0.1);
   box-shadow:
@@ -1285,54 +1285,57 @@ body.theme-light .header-dropdown {
     0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-body.theme-light .hd-item {
+.phone.light .hd-item {
   color: #111b21;
 }
 
-body.theme-light .hd-menu-title strong {
+.phone.light .hd-menu-title strong {
   color: #111b21;
 }
 
-body.theme-light .hd-menu-title span,
-body.theme-light .hd-menu-close {
+.phone.light .hd-menu-title span,
+.phone.light .hd-menu-close {
   color: #667781;
 }
 
-body.theme-light .hd-menu-close {
+.phone.light .hd-menu-close {
   border-color: rgba(0, 0, 0, 0.08);
   background: rgba(0, 0, 0, 0.035);
 }
 
-body.theme-light .hd-menu-group + .hd-menu-group {
+.phone.light .hd-menu-group + .hd-menu-group {
   border-top-color: rgba(0, 0, 0, 0.08);
 }
 
-body.theme-light .hd-group-label {
+.phone.light .hd-group-label {
   color: #667781;
 }
 
-body.theme-light .hd-item:hover,
-body.theme-light .hd-item:active {
+.phone.light .hd-item:hover,
+.phone.light .hd-item:active {
   background: rgba(0, 0, 0, 0.06);
 }
 
-body.theme-light .hd-item-danger {
-  color: #dc2626;
+.phone.light .hd-item-danger,
+.phone.light .mobile-action-sheet .hd-item-danger .hd-item-icon {
+  color: #b42336;
 }
 
-body.theme-light .mobile-action-sheet .hd-item-icon {
+.phone.light .mobile-action-sheet .hd-item-icon {
   background: rgba(0, 128, 105, 0.09);
 }
 
-body.theme-light .mobile-action-sheet .hd-item-primary {
-  color: #06251f;
+.phone.light .mobile-action-sheet .hd-item-primary,
+.phone.light .mobile-action-sheet .hd-item-primary .hd-item-icon {
+  background: #087c51;
+  color: #fff;
 }
 
-body.theme-light .hd-divider {
+.phone.light .hd-divider {
   background: rgba(0, 0, 0, 0.08);
 }
 
-body.theme-light .hd-menu-group {
+.phone.light .hd-menu-group {
   background: rgba(0, 0, 0, 0.035);
 }
 

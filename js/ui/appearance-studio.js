@@ -1,3 +1,4 @@
+import { switchPhoneTheme } from '../phone/theme.js';
 import { state } from '../state.js';
 import { WALLPAPER_PRESETS } from '../config.js';
 import { onTabChange } from './tabs.js';
@@ -79,7 +80,7 @@ function buildPages() {
   const sample = el('taskAppearanceSample');
   panel.replaceChildren(sample, theme, bubbles, header, phone);
   panel.classList.add('studio');
-  theme.insertAdjacentHTML('afterbegin', '<h3>Sohbet teması</h3>');
+  theme.insertAdjacentHTML('afterbegin', '<h3>Telefon teması</h3>');
   el('settingsWallpaperAccordion').insertAdjacentHTML('beforebegin', '<h3>Duvar kâğıdı</h3>');
   theme.insertAdjacentHTML('beforeend', `<h3>Düzenleyici teması</h3>
     <div class="studio-editor"><button type="button" data-editor-theme="dark">Koyu</button>
@@ -132,7 +133,9 @@ function installHistory(panel, render) {
     buttons();
   }
   function apply(patch) {
-    state.set('settings', { ...state.get('settings'), ...patch });
+    const current = state.get('settings');
+    const base = restoring ? current : switchPhoneTheme(current, patch.theme);
+    state.set('settings', { ...base, ...patch });
     render();
   }
   state.subscribe(path => {

@@ -78,7 +78,7 @@ describe('Görünüm ve senaryo araçları', () => {
     expect(state.get('settings.tickStatus')).toBe('sent');
     expect(state.get('player.script')).toContain('İkinci');
   });
-  it('uses the theme status palette and preserves explicit overrides until reset', () => {
+  it('uses the theme status palette and restores explicit overrides only in the matching theme', () => {
     const check = (bg, ink) => {
       const phone = find('.stage .phone').style;
       const sample = el('taskAppearanceSample').style;
@@ -94,8 +94,12 @@ describe('Görünüm ve senaryo araçları', () => {
     change('statusBarColorInput', '#123456');
     change('statusBarTextColorInput', '#abcdef');
     el('themeDarkBtn').click();
+    check('#0c1013', '#e5e9eb');
+    el('themeLightBtn').click();
     check('#123456', '#abcdef');
     el('resetStatusBarColorBtn').click();
+    check('#ffffff', '#3d3d3d');
+    el('themeDarkBtn').click();
     check('#0c1013', '#e5e9eb');
   });
 

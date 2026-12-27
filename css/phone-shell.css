@@ -15,6 +15,14 @@
 
 .phone-app-shell {
   --phone-shell-edge: 18px;
+  --shell-surface: #0c1013;
+  --shell-muted: #aebac1;
+  --shell-hover: rgba(255, 255, 255, 0.06);
+  --shell-action: #21c063;
+  --shell-on-action: #07130d;
+  --shell-action-text: #42d887;
+  --shell-danger: #ff9393;
+  color-scheme: dark;
   --phone-bottom-nav-height: calc(72px + env(safe-area-inset-bottom, 0px));
   --phone-tab-bottom-pad: calc(var(--phone-bottom-nav-height) + 20px);
   --phone-fab-bottom: calc(var(--phone-bottom-nav-height) + 16px);
@@ -22,7 +30,7 @@
   /* Üst offset status bar toplam yüksekliğine (safe-area dahil) eşit — chat detail ile birebir hizalı */
   inset: var(--phone-status-bar-total, 28px) 0 0;
   z-index: 8;
-  background: #0b141a;
+  background: var(--shell-surface);
   color: var(--wa-text);
 }
 
@@ -55,7 +63,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: #0b141a;
+  background: var(--shell-surface);
   border-bottom: 1px solid rgba(134, 150, 160, 0.14);
 }
 
@@ -87,7 +95,7 @@
 
 .phone-home-icon-btn:hover,
 .phone-home-icon-btn:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--shell-hover);
 }
 
 .phone-home-icon-btn:focus-visible {
@@ -152,7 +160,7 @@
   align-items: center;
   gap: 10px;
   background: #202c33;
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 14px;
   line-height: 1.2;
 }
@@ -190,7 +198,7 @@
   border-radius: 16px;
   padding: 0 14px;
   background: #202c33;
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
@@ -230,7 +238,7 @@
 .phone-chat-entry:hover,
 .phone-chat-entry:focus-visible,
 .phone-chat-entry.is-active {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--shell-hover);
   outline: none;
 }
 
@@ -279,7 +287,7 @@
 
 .phone-chat-entry-meta,
 .phone-chat-entry-time {
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 12px;
   line-height: 1.2;
 }
@@ -307,7 +315,7 @@
   display: grid;
   place-items: center;
   background: #21c063;
-  color: #f7fff9;
+  color: var(--shell-on-action);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
@@ -355,7 +363,7 @@
 
 .phone-status-row:hover,
 .phone-status-row:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--shell-hover);
   outline: none;
 }
 
@@ -374,7 +382,7 @@
 
 .phone-status-ring {
   background:
-    linear-gradient(#0b141a, #0b141a) padding-box,
+    linear-gradient(var(--shell-surface), var(--shell-surface)) padding-box,
     linear-gradient(145deg, #25d366, #09a884) border-box;
   border: 3px solid transparent;
 }
@@ -384,7 +392,7 @@
 }
 
 .phone-status-avatar.has-image {
-  background-color: #0b141a;
+  background-color: var(--shell-surface);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -407,12 +415,12 @@
   bottom: -1px;
   width: 20px;
   height: 20px;
-  border: 2px solid #0b141a;
+  border: 2px solid var(--shell-surface);
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #00a884;
-  color: #0b141a;
+  background: var(--shell-action);
+  color: var(--shell-on-action);
   font-size: 17px;
   line-height: 1;
 }
@@ -436,7 +444,7 @@
 .phone-status-meta,
 .phone-status-note,
 .phone-channels-copy {
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 13px;
   line-height: 1.35;
 }
@@ -499,7 +507,7 @@
   border-radius: 17px;
   border: 1px solid rgba(0, 168, 132, 0.65);
   background: transparent;
-  color: #00a884;
+  color: var(--shell-action-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -536,7 +544,7 @@
   border: none;
   display: grid;
   place-items: center;
-  color: #07130d;
+  color: var(--shell-on-action);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
@@ -550,14 +558,15 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: #d9fdd3;
+  background: var(--wa-input-bg);
+  color: var(--wa-text);
 }
 
 .phone-updates-fab-camera {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background: #25d366;
+  background: var(--shell-action);
 }
 
 .phone-tab-panel[data-phone-tab-panel="communities"] {
@@ -649,7 +658,7 @@
 .phone-communities-copy {
   max-width: 300px;
   margin: 0;
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 14px;
   line-height: 1.42;
 }
@@ -680,8 +689,8 @@
   margin-top: auto;
   border: none;
   border-radius: 23px;
-  background: #00a884;
-  color: #07130d;
+  background: var(--shell-action);
+  color: var(--shell-on-action);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -746,7 +755,7 @@
 
 .phone-call-shortcut:hover,
 .phone-call-shortcut:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--shell-hover);
   outline: none;
 }
 
@@ -808,7 +817,7 @@
 
 .phone-call-row:hover,
 .phone-call-row:focus-visible {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--shell-hover);
   outline: none;
 }
 
@@ -870,7 +879,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 13px;
   line-height: 1.25;
 }
@@ -900,7 +909,7 @@
   border-radius: 18px;
   display: grid;
   place-items: center;
-  color: #00a884;
+  color: var(--shell-action-text);
 }
 
 .phone-call-row-action .wa-phone-icon {
@@ -920,7 +929,7 @@
   display: grid;
   place-items: center;
   background: #21c063;
-  color: #06110b;
+  color: var(--shell-on-action);
   box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
   cursor: pointer;
 }
@@ -940,7 +949,7 @@
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 15px;
 }
 
@@ -954,7 +963,7 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 2px;
-  background: #111b21;
+  background: var(--shell-surface);
   border-top: 1px solid rgba(134, 150, 160, 0.18);
   z-index: 9;
 }
@@ -967,7 +976,7 @@
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #8696a0;
+  color: var(--shell-muted);
   display: grid;
   justify-items: center;
   align-content: center;
@@ -1070,7 +1079,8 @@
   height: 4px;
   margin: 0 auto 2px;
   border-radius: 999px;
-  background: rgba(233, 237, 239, 0.32);
+  background: var(--shell-muted);
+  opacity: 0.55;
 }
 
 .phone-editor-head {
@@ -1093,7 +1103,7 @@
 }
 
 .phone-editor-copy span {
-  color: #8696a0;
+  color: var(--shell-muted);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -1150,7 +1160,7 @@
 .phone-editor-fields[data-phone-editor-surface="communities-chat"] .phone-editor-field textarea,
 .phone-editor-fields[data-phone-editor-surface="communities-chat"] .phone-editor-field select {
   border-color: rgba(233, 237, 239, 0.14);
-  background: rgba(17, 27, 33, 0.42);
+  background-color: rgba(17, 27, 33, 0.42);
 }
 
 .phone-editor-fields[data-phone-editor-surface="calls-list"] {
@@ -1186,7 +1196,7 @@
   border-radius: 12px;
   padding: 0 12px;
   color: #e9edef;
-  background: #1f2c34;
+  background-color: #1f2c34;
   font: inherit;
   outline: none;
 }
@@ -1235,7 +1245,7 @@
   height: 44px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: #2a3942 center/cover no-repeat;
+  background: var(--wa-input-bg) center/cover no-repeat;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -1279,8 +1289,8 @@
   font-size: 12px;
   border-radius: 8px;
   border: none;
-  background: var(--wa-green-dim);
-  color: #07130d;
+  background: var(--shell-action);
+  color: var(--shell-on-action);
   cursor: pointer;
 }
 
@@ -1303,15 +1313,15 @@
   padding: 4px 10px;
   font-size: 11px;
   border-radius: 8px;
-  border: 1px solid var(--wa-danger);
+  border: 1px solid var(--shell-danger);
   background: transparent;
-  color: var(--wa-danger);
+  color: var(--shell-danger);
   cursor: pointer;
 }
 
 .phone-editor-error {
   min-height: 18px;
-  color: #ffb4a9;
+  color: var(--shell-danger);
   font-size: 12px;
   line-height: 1.35;
 }
@@ -1339,8 +1349,8 @@
 }
 
 .phone-editor-primary {
-  color: #07130d;
-  background: #25d366;
+  color: var(--shell-on-action);
+  background: var(--shell-action);
 }
 
 .phone-editor-close:focus-visible,
@@ -1355,15 +1365,34 @@ body.phone-editor-open .header-dropdown.mobile-action-sheet.is-open {
   pointer-events: none;
 }
 
-.phone.light .phone-app-shell,
-.phone.light .phone-home-header {
-  background: #ffffff;
+.phone.light .phone-app-shell {
+  --shell-surface: #fff;
+  --shell-muted: #54656f;
+  --shell-hover: rgba(17, 27, 33, 0.06);
+  --shell-action: #087c51;
+  --shell-on-action: #fff;
+  --shell-action-text: #06734c;
+  --shell-danger: #b42336;
+  color-scheme: light;
   color: #111b21;
 }
 
 .phone.light .phone-home-title,
 .phone.light .phone-home-icon-btn {
   color: #111b21;
+}
+
+.phone.light .phone-app-shell[data-active-tab="chats"] .phone-home-title {
+  color: #128656;
+}
+
+.phone.light .phone-message-fab,
+.phone.light .phone-call-fab {
+  background: var(--shell-action);
+}
+
+.phone.light .phone-chat-entry-avatar.has-image {
+  background-color: var(--wa-input-bg);
 }
 
 .phone.light .phone-chat-search,
@@ -1378,7 +1407,6 @@ body.phone-editor-open .header-dropdown.mobile-action-sheet.is-open {
 }
 
 .phone.light .phone-bottom-nav {
-  background: #f7f8fa;
   border-top-color: rgba(17, 27, 33, 0.12);
 }
 
@@ -1415,7 +1443,7 @@ body.phone-editor-open .header-dropdown.mobile-action-sheet.is-open {
 .phone.light .phone-editor-field textarea,
 .phone.light .phone-editor-field select {
   color: #111b21;
-  background: #f0f2f5;
+  background-color: #f0f2f5;
   border-color: rgba(17, 27, 33, 0.14);
 }
 
@@ -1434,14 +1462,28 @@ body.phone-editor-open .header-dropdown.mobile-action-sheet.is-open {
   color: #54656f;
 }
 
-.phone.light .phone-status-ring {
-  background:
-    linear-gradient(#ffffff, #ffffff) padding-box,
-    linear-gradient(145deg, #25d366, #09a884) border-box;
+/* Community fields resemble messages but must remain readable even if
+   the user has assigned custom bubble colours to their scenario. */
+.phone.light .phone-editor-fields[data-phone-editor-surface="communities-chat"] {
+  background-color: #efeae2;
+  background-image: radial-gradient(circle at 12px 12px, rgba(17, 27, 33, 0.08) 1px, transparent 1.5px);
+  background-size: 18px 18px;
 }
 
-.phone.light .phone-status-add {
-  border-color: #ffffff;
+.phone.light .phone-editor-fields[data-phone-editor-surface="communities-chat"] .phone-editor-field {
+  background: #fff;
+}
+
+.phone.light .phone-editor-fields[data-phone-editor-surface="communities-chat"] .phone-editor-field:nth-child(even) {
+  background: #d4f5e2;
+}
+
+.phone.light .phone-communities-link-button {
+  color: #006287;
+}
+
+.phone.light .phone-communities-link {
+  stroke: var(--shell-action);
 }
 
 .phone.light .phone-updates-section,

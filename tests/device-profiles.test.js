@@ -128,7 +128,7 @@ describe('Faz 72: cihaz profilleri', () => {
     }
   });
 
-  it('switching themes keeps a selected profile, geometry, custom colors, and phone values', () => {
+  it('switching themes keeps a selected profile, geometry and phone values while isolating custom colors', () => {
     state.set('settings', {
       ...state.get('settings'), ...getDeviceProfile('one-ui').settings,
       statusBarColor: '#f0f0f0', statusBarTextColor: '#121212',
@@ -138,7 +138,10 @@ describe('Faz 72: cihaz profilleri', () => {
     const before = copy(state.get('settings'));
     setTheme('light');
     expect(state.get('settings')).toMatchObject({
-      ...before, theme: 'light', wallpaperPreset: 'light-default',
+      theme: 'light', wallpaperPreset: 'light-default', deviceProfile: 'one-ui',
+      headerColor: '#008069', bubbleOutColor: null, statusBarColor: null, statusBarTextColor: null,
+      operatorName: 'DemoNet', statusTimeOverride: '22:00', batteryPercent: 23,
+      inactivePalette: { headerColor: '#123456', bubbleOutColor: '#234567' },
     });
     setTheme('dark');
     expect(state.get('settings')).toEqual(before);

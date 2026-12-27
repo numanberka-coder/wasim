@@ -12,7 +12,7 @@ const MEASURES = {
   chatFontSize: { min: 12, max: 18, step: 1 },
   statusBarFontSize: { min: 10, max: 16, step: .5 },
 };
-const THEME_REGION = { id: 'theme', label: 'Sohbet teması', kind: 'theme' };
+const THEME_REGION = { id: 'theme', label: 'Telefon teması', kind: 'theme' };
 const node = (tag, className, text) => {
   const item = document.createElement(tag);
   if (className) item.className = className;
